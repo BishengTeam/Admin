@@ -12,6 +12,8 @@ export interface NispBatch {
   apply_end: string | null
   exam_date: string | null
   exam_location: string | null
+  description: string | null
+  registration_notice: string | null
   capacity: number
   occupied_count: number
   training_org: string | null
@@ -239,6 +241,8 @@ export const nispService = {
     resubmission_window_hours?: number
     max_resubmissions?: number
     consultation_group_qrcode_url?: string | null
+    description?: string | null
+    registration_notice?: string | null
     publish?: boolean
   }): Promise<NispBatch> {
     return http.post('/admin/nisp/batches/full', data)
@@ -259,6 +263,8 @@ export const nispService = {
       resubmission_window_hours?: number
       max_resubmissions?: number
       consultation_group_qrcode_url?: string | null
+      description?: string | null
+      registration_notice?: string | null
     },
   ): Promise<NispBatch> {
     return http.put(`/admin/nisp/batches/${id}`, data)

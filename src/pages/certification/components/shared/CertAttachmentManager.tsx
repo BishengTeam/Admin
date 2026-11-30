@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space,
-  Table, Tag, Tooltip, Upload, message,
+  Table, Tag, Tooltip, Typography, Upload, message,
 } from 'antd'
 import { DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import request from '@/core/request'
@@ -214,6 +214,11 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
                 : []),
             ]} />
           </Form.Item>
+          {vendor === 'nisp' && scope === 'vendor' && (
+            <Typography.Paragraph type='secondary' style={{ marginTop: -8 }}>
+              NISP 一级与二级共用厂商级附件。若仅二级需要，请改为「批次级」并选择 NISP 二级批次。
+            </Typography.Paragraph>
+          )}
           {scope === 'plan' && (
             <Form.Item name='plan_id' label='批次' rules={[{ required: true, message: '请选择批次' }]}>
               <Select showSearch optionFilterProp='label' options={plans} placeholder='搜索批次' />

@@ -79,12 +79,6 @@ const vendorRegistry: VendorProfile[] = [
         permission: 'content:write',
         component: lazy(() => import('../shared/CertAttachmentManager')),
       },
-      {
-        key: 'holidays',
-        label: '假期管理',
-        permission: 'content:write',
-        component: lazy(() => import('../shared/HolidayManager')),
-      },
     ],
   },
   {

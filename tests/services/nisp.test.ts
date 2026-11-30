@@ -53,4 +53,23 @@ describe('NISP operations', () => {
     })
     expect(batch.id).toBe(42)
   })
+
+  it('passes batch description and registration notice through', async () => {
+    vi.mocked(http.post).mockResolvedValue({ id: 43 })
+    await nispService.createFullBatch({
+      level: '2',
+      name: 'NISP二级',
+      apply_start: '2026-01-01T00:00:00Z',
+      apply_end: '2026-01-09T00:00:00Z',
+      capacity: 10,
+      price_cents: 100,
+      description: '批次说明',
+      registration_notice: '注意事项',
+    })
+    expect(http.post).toHaveBeenCalledWith('/admin/nisp/batches/full',
+      expect.objectContaining({
+        description: '批次说明',
+        registration_notice: '注意事项',
+      }))
+  })
 })

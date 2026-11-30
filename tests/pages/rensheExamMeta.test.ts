@@ -16,11 +16,13 @@ describe('renshe exam metadata and holiday management', () => {
     expect(source).toContain('确认为假期考试')
   })
 
-  it('holiday manager is registered for all vendors', () => {
+  it('holiday manager remains for scheduling vendors but not NISP', () => {
     const registry = read('src/pages/certification/components/vendors/vendor-registry.ts')
     const manager = read('src/pages/certification/components/shared/HolidayManager.tsx')
 
-    expect(registry.match(/label: '假期管理'/g)?.length).toBe(4)
+    expect(registry.match(/label: '假期管理'/g)?.length).toBe(3)
+    const nispBlock = registry.slice(registry.indexOf("type: 'nisp'"), registry.indexOf("type: 'renshe'"))
+    expect(nispBlock).not.toContain("key: 'holidays'")
     expect(manager).toContain("request.get('/admin/holidays')")
     expect(manager).toContain("request.post('/admin/holidays'")
     expect(manager).toContain("request.delete(`/admin/holidays/${row.id}`)")

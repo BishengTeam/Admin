@@ -109,6 +109,8 @@ export default function NispBatchOverrides() {
   const watchExamLocation = Form.useWatch('exam_location', form)
   const watchCapacity = Form.useWatch('capacity', form)
   const watchPrice = Form.useWatch('price', form)
+  const watchDescription = Form.useWatch('description', form)
+  const watchRegistrationNotice = Form.useWatch('registration_notice', form)
 
   useEffect(() => {
     certProductService
@@ -212,6 +214,11 @@ export default function NispBatchOverrides() {
       return
     }
 
+    const text = (value: unknown) => {
+      if (value == null) return undefined
+      const trimmed = String(value).trim()
+      return trimmed || null
+    }
     const payload = {
       name: String(values.name ?? '').trim(),
       training_org: values.training_org ? String(values.training_org).trim() : undefined,
@@ -230,6 +237,8 @@ export default function NispBatchOverrides() {
       max_resubmissions: values.max_resubmissions == null
         ? undefined
         : Number(values.max_resubmissions),
+      description: text(values.description),
+      registration_notice: text(values.registration_notice),
     }
 
     setSavingAction(action)
@@ -270,6 +279,8 @@ export default function NispBatchOverrides() {
       payment_timeout_minutes: batch.payment_timeout_minutes,
       resubmission_window_hours: batch.resubmission_window_hours,
       max_resubmissions: batch.max_resubmissions,
+      description: batch.description,
+      registration_notice: batch.registration_notice,
     })
     setBatchOpen(true)
   }
@@ -661,6 +672,24 @@ export default function NispBatchOverrides() {
           </div>
 
           <Divider orientation='left' orientationMargin={0}>
+            ⑥ 展示内容
+          </Divider>
+          <Form.Item
+            name='description'
+            label='批次说明'
+            extra='展示在报名须知页「批次说明」区域；发布后仍可修改'
+          >
+            <Input.TextArea rows={3} maxLength={5000} showCount placeholder='选填。介绍本批次安排、适用人群等' />
+          </Form.Item>
+          <Form.Item
+            name='registration_notice'
+            label='报名注意事项（考前注意事项）'
+            extra='展示在须知页「报名注意事项」卡片；修改后考生需重新确认须知'
+          >
+            <Input.TextArea rows={3} maxLength={5000} showCount placeholder='选填。如退改规则、材料要求、考试纪律等' />
+          </Form.Item>
+
+          <Divider orientation='left' orientationMargin={0}>
             高级规则
           </Divider>
           <Row gutter={16}>
@@ -705,6 +734,11 @@ export default function NispBatchOverrides() {
                 key: 'exam',
                 label: '考试安排',
                 children: `${formatDateOrNull(watchExamDate?.toISOString())}${watchExamLocation ? ` · ${watchExamLocation}` : ''}`,
+              },
+              {
+                key: 'content',
+                label: '展示内容',
+                children: watchDescription || watchRegistrationNotice ? '已配置' : '未配置',
               },
             ]}
           />
