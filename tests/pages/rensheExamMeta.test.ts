@@ -26,5 +26,9 @@ describe('renshe exam metadata and holiday management', () => {
     expect(manager).toContain("request.get('/admin/holidays')")
     expect(manager).toContain("request.post('/admin/holidays'")
     expect(manager).toContain("request.delete(`/admin/holidays/${row.id}`)")
+    // 一键拉取法定节假日：年份可选，直接写入并回摘要
+    expect(manager).toContain("request.post('/admin/holidays/import', { year: importYear })")
+    expect(manager).toContain('拉取法定节假日')
+    expect(manager).toContain('YEAR_OPTIONS')
   })
 })

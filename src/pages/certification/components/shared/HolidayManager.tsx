@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Card, Checkbox, DatePicker, Form, Input, Popconfirm, Space, Table, Tag, message } from 'antd'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import type { Dayjs } from 'dayjs'
+import { Button, Card, Checkbox, DatePicker, Form, Input, Popconfirm, Select, Space, Table, Tag, message } from 'antd'
+import { CloudDownloadOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import dayjs, { type Dayjs } from 'dayjs'
 import request from '@/core/request'
 
 interface Holiday {
@@ -11,10 +11,18 @@ interface Holiday {
   is_annual: boolean
 }
 
+const CURRENT_YEAR = dayjs().year()
+const YEAR_OPTIONS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1].map(value => ({
+  value,
+  label: `${value} 年`,
+}))
+
 export default function HolidayManager() {
   const [rows, setRows] = useState<Holiday[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [importYear, setImportYear] = useState(CURRENT_YEAR)
+  const [importing, setImporting] = useState(false)
   const [form] = Form.useForm()
 
   const load = useCallback(async () => {
@@ -50,6 +58,19 @@ export default function HolidayManager() {
     }
   }
 
+  const importHolidays = async () => {
+    setImporting(true)
+    try {
+      const result = await request.post('/admin/holidays/import', { year: importYear }) as { added: number; skipped: number }
+      message.success(`新增 ${result.added} 天，跳过 ${result.skipped} 天已存在`)
+      await load()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '节假日导入失败')
+    } finally {
+      setImporting(false)
+    }
+  }
+
   return (
     <Card>
       <Form form={form} layout='inline' style={{ marginBottom: 16, rowGap: 12 }}>
@@ -63,6 +84,21 @@ export default function HolidayManager() {
           <Checkbox>每年重复</Checkbox>
         </Form.Item>
         <Button type='primary' icon={<PlusOutlined />} loading={saving} onClick={() => void submit()}>添加假期</Button>
+        <Select
+          value={importYear}
+          options={YEAR_OPTIONS}
+          style={{ width: 110 }}
+          onChange={setImportYear}
+          aria-label='法定节假日年份'
+        />
+        <Button
+          icon={<CloudDownloadOutlined />}
+          loading={importing}
+          disabled={importing}
+          onClick={() => void importHolidays()}
+        >
+          拉取法定节假日
+        </Button>
         <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
       </Form>
       <Table
