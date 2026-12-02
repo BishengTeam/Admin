@@ -36,6 +36,7 @@ import { nispService } from '@/services/nisp'
 import type { NispBatch } from '@/services/nisp'
 import type { CertProduct } from '@/types/certProduct'
 import { formatDate, formatPrice } from '@/utils/format'
+import { hasConfiguredContent } from './batchContent'
 
 const LEVEL_LABELS: Record<string, string> = {
   '1': 'NISP一级',
@@ -91,7 +92,7 @@ export default function NispBatchOverrides() {
   const navigate = useNavigate()
   const [batchOpen, setBatchOpen] = useState(false)
   const [editingBatch, setEditingBatch] = useState<NispBatch | null>(null)
-  const [savingAction, setSavingAction] = useState<'draft' | 'publish' | 'edit' | null>(null)
+  const [savingAction, setSavingAction] = useState<'draft' | 'publish' | 'edit' | 'content' | null>(null)
   const [qrcodeBatch, setQrcodeBatch] = useState<NispBatch | null>(null)
   const [products, setProducts] = useState<CertProduct[]>([])
   const [productsLoading, setProductsLoading] = useState(true)
@@ -111,6 +112,13 @@ export default function NispBatchOverrides() {
   const watchPrice = Form.useWatch('price', form)
   const watchDescription = Form.useWatch('description', form)
   const watchRegistrationNotice = Form.useWatch('registration_notice', form)
+  const hasDisplayContent = hasConfiguredContent(
+    typeof watchDescription === 'string' ? watchDescription : null,
+    typeof watchRegistrationNotice === 'string' ? watchRegistrationNotice : null,
+  )
+  const contentOnly = Boolean(
+    editingBatch && editingBatch.plan_status !== 'draft',
+  )
 
   useEffect(() => {
     certProductService
@@ -196,6 +204,38 @@ export default function NispBatchOverrides() {
   }
 
   const submitBatch = async (action: 'draft' | 'publish' | 'edit') => {
+    const text = (value: unknown) => {
+      if (value == null) return undefined
+      const trimmed = String(value).trim()
+      return trimmed || null
+    }
+    if (contentOnly) {
+      let values: { description?: string; registration_notice?: string }
+      try {
+        values = await form.validateFields([
+          'description',
+          'registration_notice',
+        ]) as { description?: string; registration_notice?: string }
+      } catch {
+        return
+      }
+      setSavingAction('content')
+      try {
+        await nispService.updateBatch(editingBatch!.id, {
+          description: text(values.description),
+          registration_notice: text(values.registration_notice),
+        })
+        message.success('NISP 展示内容已更新')
+        setBatchOpen(false)
+        refresh()
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : '保存失败')
+      } finally {
+        setSavingAction(null)
+      }
+      return
+    }
+
     let values: Record<string, unknown>
     try {
       values = await form.validateFields()
@@ -214,11 +254,6 @@ export default function NispBatchOverrides() {
       return
     }
 
-    const text = (value: unknown) => {
-      if (value == null) return undefined
-      const trimmed = String(value).trim()
-      return trimmed || null
-    }
     const payload = {
       name: String(values.name ?? '').trim(),
       training_org: values.training_org ? String(values.training_org).trim() : undefined,
@@ -284,6 +319,35 @@ export default function NispBatchOverrides() {
     })
     setBatchOpen(true)
   }
+
+  const handleEditContent = (batch: NispBatch) => {
+    setEditingBatch(batch)
+    form.resetFields()
+    form.setFieldsValue({
+      description: batch.description,
+      registration_notice: batch.registration_notice,
+    })
+    setBatchOpen(true)
+  }
+
+  const displayContentFields = (
+    <>
+      <Form.Item
+        name='description'
+        label='批次说明'
+        extra='展示在报名须知页「批次说明」区域；发布后仍可修改'
+      >
+        <Input.TextArea rows={3} maxLength={5000} showCount placeholder='选填。介绍本批次安排、适用人群等' />
+      </Form.Item>
+      <Form.Item
+        name='registration_notice'
+        label='报名注意事项（考前注意事项）'
+        extra='展示在须知页「报名注意事项」卡片；修改后考生需重新确认须知'
+      >
+        <Input.TextArea rows={3} maxLength={5000} showCount placeholder='选填。如退改规则、材料要求、考试纪律等' />
+      </Form.Item>
+    </>
+  )
 
   const publishBatch = async (batch: NispBatch) => {
     try {
@@ -428,6 +492,10 @@ export default function NispBatchOverrides() {
             key: 'publish',
             label: '发布批次',
           },
+          ['published', 'registration_closed'].includes(row.plan_status) && {
+            key: 'content',
+            label: '编辑展示内容',
+          },
           row.plan_status === 'published' && {
             key: 'close',
             label: '关闭报名',
@@ -456,6 +524,7 @@ export default function NispBatchOverrides() {
                 items: menuItems,
                 onClick: ({ key }) => {
                   if (key === 'edit') handleEdit(row)
+                  if (key === 'content') handleEditContent(row)
                   if (key === 'publish') void publishBatch(row)
                   if (key === 'close') void closeRegistration(row)
                   if (key === 'cancel') cancelBatch(row)
@@ -517,7 +586,11 @@ export default function NispBatchOverrides() {
       />
 
       <Drawer
-        title={editingBatch ? `编辑 NISP 批次 · ${editingBatch.plan_name}` : '新建 NISP 考试批次'}
+        title={contentOnly
+          ? `编辑展示内容 · ${editingBatch?.plan_name ?? ''}`
+          : editingBatch
+            ? `编辑 NISP 批次 · ${editingBatch.plan_name}`
+            : '新建 NISP 考试批次'}
         open={batchOpen}
         onClose={() => setBatchOpen(false)}
         width='min(820px, 94vw)'
@@ -534,15 +607,26 @@ export default function NispBatchOverrides() {
             )}
             <Button
               type='primary'
-              loading={savingAction === 'publish' || savingAction === 'edit'}
+              loading={savingAction === 'publish' || savingAction === 'edit' || savingAction === 'content'}
               onClick={() => void submitBatch(editingBatch ? 'edit' : 'publish')}
             >
-              {editingBatch ? '保存修改' : '保存并发布'}
+              {contentOnly ? '保存展示内容' : editingBatch ? '保存修改' : '保存并发布'}
             </Button>
           </Space>
         }
         destroyOnClose
       >
+        {contentOnly ? (
+          <Form form={form} layout='vertical'>
+            <Alert
+              type='info'
+              showIcon
+              style={{ marginBottom: 16 }}
+              message='已发布批次仅允许修改展示内容；名称、排期、价格和高级规则已锁定。'
+            />
+            {displayContentFields}
+          </Form>
+        ) : (
         <Form form={form} layout='vertical' requiredMark='optional'>
           <Divider orientation='left' orientationMargin={0}>
             ① 考试级别
@@ -674,20 +758,7 @@ export default function NispBatchOverrides() {
           <Divider orientation='left' orientationMargin={0}>
             ⑥ 展示内容
           </Divider>
-          <Form.Item
-            name='description'
-            label='批次说明'
-            extra='展示在报名须知页「批次说明」区域；发布后仍可修改'
-          >
-            <Input.TextArea rows={3} maxLength={5000} showCount placeholder='选填。介绍本批次安排、适用人群等' />
-          </Form.Item>
-          <Form.Item
-            name='registration_notice'
-            label='报名注意事项（考前注意事项）'
-            extra='展示在须知页「报名注意事项」卡片；修改后考生需重新确认须知'
-          >
-            <Input.TextArea rows={3} maxLength={5000} showCount placeholder='选填。如退改规则、材料要求、考试纪律等' />
-          </Form.Item>
+          {displayContentFields}
 
           <Divider orientation='left' orientationMargin={0}>
             高级规则
@@ -738,7 +809,7 @@ export default function NispBatchOverrides() {
               {
                 key: 'content',
                 label: '展示内容',
-                children: watchDescription || watchRegistrationNotice ? '已配置' : '未配置',
+                children: hasDisplayContent ? '已配置' : '未配置',
               },
             ]}
           />
@@ -747,6 +818,7 @@ export default function NispBatchOverrides() {
             保存草稿不会展示到小程序；保存并发布会由后端在同一事务中创建批次、关联对应级别认证产品并校验发布信息。
           </Typography.Text>
         </Form>
+        )}
       </Drawer>
 
       <ConsultationGroupDialog

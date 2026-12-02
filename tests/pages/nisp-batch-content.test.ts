@@ -10,6 +10,10 @@ describe('NISP batch display content', () => {
     expect(overrides).toContain("name='description'")
     expect(overrides).toContain("name='registration_notice'")
     expect(overrides).toContain('registration_notice: text(values.registration_notice)')
+    expect(overrides).toContain("key: 'content'")
+    expect(overrides).toContain('编辑展示内容')
+    expect(overrides).toContain('contentOnly')
+    expect(overrides).toContain('保存展示内容')
   })
 
   it('passes both content fields through the batch service', () => {
