@@ -171,6 +171,35 @@ export interface QuizActivationCodeGenerateResponse {
   validity_days: number
 }
 
+/** 一个「批次」= 同库同一句激活码备注（note 为 null 表示历史上没写备注）。 */
+export interface QuizActivationCodeBatch {
+  note: string | null
+  code_count: number
+  redeemed_count: number
+  revoked_count: number
+  last_created_at: string
+}
+
+/** 激活码列表/导出的筛选条件（note 与 note_is_null 二选一）。 */
+export interface QuizActivationCodeFilter {
+  status?: QuizActivationCodeStatus
+  note?: string
+  note_is_null?: boolean
+  page?: number
+  page_size?: number
+}
+
+/** 「学生数据」筛选：题库必选；note/note_is_null 选了才切换为名册式。 */
+export interface StudentStatsFilter {
+  library_id: number
+  date_from?: string
+  date_to?: string
+  note?: string
+  note_is_null?: boolean
+  page?: number
+  page_size?: number
+}
+
 export interface QuizKnowledgePoint {
   is_import_default?: boolean
   id: number
@@ -581,6 +610,9 @@ export interface StudentStatsItem {
   exam_pass_count: number
   exam_pass_rate: number | null
   exam_last_at: string | null
+  /** 选批次（激活码备注）时才有值：该生在本批使用的码与兑换时间。 */
+  activation_code?: string | null
+  redeemed_at?: string | null
 }
 
 export interface UserPracticeDay {

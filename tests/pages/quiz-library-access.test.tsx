@@ -15,7 +15,7 @@ vi.mock('@/services/quizPublication', () => ({ quizPublication: { check: vi.fn()
 vi.mock('@/components/ImageUpload', () => ({ ImageUpload: () => null }))
 vi.mock('@/services/quiz', () => ({ quizService: {
   listLibraries: vi.fn(), listV2Questions: vi.fn(), getLibrary: vi.fn(), updateLibrary: vi.fn(), createLibrary: vi.fn(), convertAccessMode: vi.fn(), transitionLibrary: vi.fn(),
-  listActivationCodes: vi.fn(), generateActivationCodes: vi.fn(),
+  listActivationCodes: vi.fn(), generateActivationCodes: vi.fn(), listActivationCodeBatches: vi.fn().mockResolvedValue([]),
 } }))
 
 function library(changes: Partial<QuizLibrary> = {}): QuizLibrary {

@@ -24,7 +24,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { DownloadOutlined, KeyOutlined, LinkOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, SwapOutlined } from '@ant-design/icons'
 import { PageContainer } from '@/components/PageContainer'
-import { PAGE_SIZE_OPTIONS } from '@/core/constants'
+import { PAGE_SIZE_OPTIONS, QUIZ_NO_NOTE } from '@/core/constants'
 import { quizService } from '@/services/quiz'
 import { ImageUpload } from '@/components/ImageUpload'
 import { usePermission } from '@/hooks/usePermission'
@@ -33,6 +33,7 @@ import { useReauthentication } from '@/hooks/useReauthentication'
 import type { PageData } from '@/types/api'
 import type {
   QuizActivationCode,
+  QuizActivationCodeBatch,
   QuizActivationCodeStatus,
   QuizActivationCodeGenerateResponse,
   QuizActivationValidityDays,
@@ -226,6 +227,8 @@ export default function QuizLibraries() {
   const [codeLibrary, setCodeLibrary] = useState<QuizLibrary | null>(null)
   const [codes, setCodes] = useState<PageData<QuizActivationCode> | null>(null)
   const [codeStatus, setCodeStatus] = useState<QuizActivationCodeStatus | undefined>(undefined)
+  const [codeNote, setCodeNote] = useState<string | undefined>(undefined)
+  const [codeBatches, setCodeBatches] = useState<QuizActivationCodeBatch[]>([])
   const [codePage, setCodePage] = useState(1)
   const [codePageSize, setCodePageSize] = useState(10)
   const [codesLoading, setCodesLoading] = useState(false)
@@ -461,13 +464,24 @@ export default function QuizLibraries() {
   }
 
   // size 显式传入：setState 是异步的，切换每页条数当次请求不能读旧 state
-  const loadCodesFor = async (library: QuizLibrary, page: number, status?: QuizActivationCodeStatus, size?: number) => {
+  const loadCodesFor = async (
+    library: QuizLibrary,
+    page: number,
+    status?: QuizActivationCodeStatus,
+    size?: number,
+    note?: string,
+  ) => {
     codeRequest.current?.abort()
     const request = new AbortController()
     codeRequest.current = request
     setCodesLoading(true)
     try {
-      const result = await quizService.listActivationCodes(library.id, { page, page_size: size ?? codePageSize, status }, request.signal)
+      const result = await quizService.listActivationCodes(library.id, {
+        page,
+        page_size: size ?? codePageSize,
+        status,
+        ...(note === QUIZ_NO_NOTE ? { note_is_null: true } : note ? { note } : {}),
+      }, request.signal)
       if (!request.signal.aborted) setCodes(result)
     } catch (error) {
       if (!request.signal.aborted) message.error(errorText(error))
@@ -476,16 +490,28 @@ export default function QuizLibraries() {
     }
   }
 
-  const loadCodes = (page: number, status?: QuizActivationCodeStatus, size?: number) =>
-    codeLibrary ? loadCodesFor(codeLibrary, page, status, size) : undefined
+  const loadCodes = (page: number, status?: QuizActivationCodeStatus, size?: number, note?: string) =>
+    codeLibrary ? loadCodesFor(codeLibrary, page, status, size, note) : undefined
+
+  const loadCodeBatches = async (library: QuizLibrary) => {
+    try {
+      const items = await quizService.listActivationCodeBatches(library.id)
+      setCodeBatches(items)
+    } catch {
+      setCodeBatches([])
+    }
+  }
 
   const openCodes = (library: QuizLibrary) => {
     setCodeLibrary(library)
     setCodes(null)
     setGeneratedCodes(null)
     setCodeStatus(undefined)
+    setCodeNote(undefined)
+    setCodeBatches([])
     setCodePage(1)
     void loadCodesFor(library, 1)
+    void loadCodeBatches(library)
   }
 
   const submitGenerateCodes = async () => {
@@ -511,7 +537,8 @@ export default function QuizLibraries() {
       setGenerateOpen(false)
       generateForm.resetFields()
       setCodePage(1)
-      await loadCodes(1, codeStatus)
+      await loadCodes(1, codeStatus, undefined, codeNote)
+      void loadCodeBatches(codeLibrary)
       message.success(`已生成 ${result.codes.length} 个激活码`)
     } catch (error) {
       message.error(errorText(error))
@@ -524,7 +551,8 @@ export default function QuizLibraries() {
     try {
       await quizService.revokeActivationCode(code.id)
       message.success('激活码已作废')
-      await loadCodes(codePage, codeStatus)
+      await loadCodes(codePage, codeStatus, undefined, codeNote)
+      if (codeLibrary) void loadCodeBatches(codeLibrary)
     } catch (error) {
       message.error(errorText(error))
     }
@@ -533,7 +561,10 @@ export default function QuizLibraries() {
   const downloadCodesCsv = async () => {
     if (!codeLibrary) return
     try {
-      const blob = await quizService.exportActivationCodesCsv(codeLibrary.id, codeStatus)
+      const blob = await quizService.exportActivationCodesCsv(codeLibrary.id, {
+        status: codeStatus,
+        ...(codeNote === QUIZ_NO_NOTE ? { note_is_null: true } : codeNote ? { note: codeNote } : {}),
+      })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -815,14 +846,25 @@ export default function QuizLibraries() {
             </Space>}
           />
         )}
-        <Space style={{ marginBottom: 16 }}>
+        <Space style={{ marginBottom: 16 }} wrap>
           <Select
             allowClear
             placeholder="状态"
             value={codeStatus}
             style={{ width: 140 }}
-            onChange={(status) => { setCodeStatus(status); setCodePage(1); void loadCodes(1, status) }}
+            onChange={(status) => { setCodeStatus(status); setCodePage(1); void loadCodes(1, status, undefined, codeNote) }}
             options={(Object.entries(activationCodeStatusLabels) as Array<[QuizActivationCodeStatus, string]>).map(([value, label]) => ({ value, label }))}
+          />
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="批次（备注）"
+            value={codeNote}
+            style={{ width: 260 }}
+            onChange={(note) => { setCodeNote(note); setCodePage(1); void loadCodes(1, codeStatus, undefined, note) }}
+            options={codeBatches.map((item) => ({ value: item.note ?? QUIZ_NO_NOTE, label: item.note ?? '（无备注）' }))}
+            notFoundContent="该题库还没有激活码"
           />
         </Space>
         <Table<QuizActivationCode>
@@ -837,7 +879,7 @@ export default function QuizLibraries() {
             showSizeChanger: true,
             pageSizeOptions: PAGE_SIZE_OPTIONS,
             showTotal: (total) => `共 ${total} 个`,
-            onChange: (page, size) => { setCodePageSize(size); const next = size !== codePageSize ? 1 : page; setCodePage(next); void loadCodes(next, codeStatus, size) },
+            onChange: (page, size) => { setCodePageSize(size); const next = size !== codePageSize ? 1 : page; setCodePage(next); void loadCodes(next, codeStatus, size, codeNote) },
           }}
           columns={[
             { title: '激活码', dataIndex: 'code', width: 200, render: (value: string) => <Typography.Text copyable>{value}</Typography.Text> },

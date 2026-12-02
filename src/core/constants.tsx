@@ -12,6 +12,10 @@ import {
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200, 500, 1000, 1500, 2000]
 export const DEFAULT_PAGE_SIZE = 20
 
+/** 「批次（激活码备注）」下拉里「无备注」选项的哨兵值：只在后台前端使用，
+ * 请求时翻译成 `note_is_null=true`，不会发给后端。 */
+export const QUIZ_NO_NOTE = '__no_note__'
+
 export const ORDER_STATUS_MAP: Record<string, { color: string; text: string }> = {
   pending: { color: 'orange', text: '待支付' },
   paid: { color: 'blue', text: '已支付' },

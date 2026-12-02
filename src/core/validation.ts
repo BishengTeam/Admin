@@ -397,6 +397,17 @@ export const QuizActivationCodeGenerateResponseSchema = z.object({
   validity_days: z.number().int(),
 }).strict()
 
+// 一个「批次」= 同库同一句激活码备注（无备注单独成组）。
+export const ActivationCodeBatchSchema = z.object({
+  note: nullableString,
+  code_count: z.number().int().min(0),
+  redeemed_count: z.number().int().min(0),
+  revoked_count: z.number().int().min(0),
+  last_created_at: dateString,
+}).strict()
+
+export const ActivationCodeBatchListSchema = z.array(ActivationCodeBatchSchema)
+
 export const QuizCourseBindingSchema = z.object({
   id: positiveInt,
   course_id: positiveInt,
@@ -634,6 +645,9 @@ export const StudentStatsItemSchema = z.object({
   exam_pass_count: z.number().int().min(0),
   exam_pass_rate: z.coerce.number().min(0).max(100).nullable(),
   exam_last_at: nullableString,
+  // 批次筛选（激活码备注）才有值；可选以兼容未升级的旧后端。
+  activation_code: nullableString.optional(),
+  redeemed_at: nullableString.optional(),
 }).strict()
 
 export const StudentStatsPageSchema = z.object({

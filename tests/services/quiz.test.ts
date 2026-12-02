@@ -69,10 +69,12 @@ describe('quizService frozen admin contract', () => {
     // quiz018：新增 4 个激活码端点（生成/列表/导出/作废），70 → 74
     // 2026-11 回收站改造：batch-delete 恢复 + batch-delete-by-scope 新增，74 → 76
     // 2026-11 学生数据：stats/students 列表 + 导出，76 → 78
-    expect(source.match(/\/admin\/quiz/g)).toHaveLength(78)
+    // 2026-12 批次筛选：activation-code-batches，78 → 79
+    expect(source.match(/\/admin\/quiz/g)).toHaveLength(79)
     for (const path of [
       '/admin/quiz/course-options',
       '/admin/quiz/libraries/${libraryId}/activation-codes',
+      '/admin/quiz/libraries/${libraryId}/activation-code-batches',
       '/admin/quiz/libraries/${libraryId}/activation-codes/export',
       '/admin/quiz/activation-codes/${codeId}/revoke',
       '/admin/quiz/questions/export/csv',
@@ -134,7 +136,7 @@ describe('quizService frozen admin contract', () => {
       { params: { code_schema: 3 }, signal: undefined })
     await expect(quizService.listActivationCodes(9, { status: 'issued' })).resolves.toEqual(page)
     expect(http.get).toHaveBeenLastCalledWith(path, { params: { status: 'issued', code_schema: 3 }, signal: undefined })
-    await quizService.exportActivationCodesCsv(9, 'issued')
+    await quizService.exportActivationCodesCsv(9, { status: 'issued' })
     expect(http.get).toHaveBeenLastCalledWith(`${path}/export`,
       expect.objectContaining({ params: { status: 'issued', code_schema: 3 }, responseType: 'blob' }))
 
@@ -143,6 +145,34 @@ describe('quizService frozen admin contract', () => {
     await expect(quizService.generateActivationCodes(9, 1, '培训班', 90, 'scsa-2026')).resolves.toEqual({ codes: ['SCSA2026'], validity_days: 90 })
     expect(http.post).toHaveBeenLastCalledWith(path, { quantity: 1, note: '培训班', validity_days: 90, custom_code: 'scsa-2026' },
       { params: { code_schema: 3 }, signal: undefined })
+  })
+
+  it('lists activation code batches and forwards the batch note filter', async () => {
+    const { quizService } = await import('@/services/quiz')
+    // 清掉前序用例遗留的 mockResolvedValueOnce 队列，保证本用例的响应顺序确定
+    http.get.mockReset()
+    http.get.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
+    const batches = [{
+      note: '26 全国 AI 安全竞赛-成都工业职业技术学院',
+      code_count: 50, redeemed_count: 43, revoked_count: 0,
+      last_created_at: '2026-11-20T02:00:00Z',
+    }]
+    http.get.mockResolvedValueOnce(batches)
+    await expect(quizService.listActivationCodeBatches(9)).resolves.toEqual(batches)
+    expect(http.get).toHaveBeenLastCalledWith(
+      '/admin/quiz/libraries/9/activation-code-batches', { signal: undefined })
+
+    http.get.mockResolvedValueOnce({ items: [], total: 0, page: 1, page_size: 10 })
+    await quizService.listActivationCodes(9, { status: 'redeemed', note: '某批' })
+    expect(http.get).toHaveBeenLastCalledWith('/admin/quiz/libraries/9/activation-codes', {
+      params: { status: 'redeemed', note: '某批', code_schema: 3 }, signal: undefined,
+    })
+
+    // 「无备注」批次走 note_is_null，不会把哨兵值发给后端
+    await quizService.listActivationCodes(9, { note_is_null: true })
+    expect(http.get).toHaveBeenLastCalledWith('/admin/quiz/libraries/9/activation-codes', {
+      params: { note_is_null: true, code_schema: 3 }, signal: undefined,
+    })
   })
 
   it('keeps V2 lifecycle responses on the strict V2 question schema', async () => {

@@ -29,6 +29,7 @@ import {
   QuizContentStatusUpdateSchema,
   QuizContentTreeSchema,
   QuizActivationCodeGenerateResponseSchema,
+  ActivationCodeBatchListSchema,
   QuizActivationCodeSchema,
   QuizCourseBindingSchema,
   QuizCourseOptionSchema,
@@ -95,6 +96,7 @@ import type {
   StatsQuestionFilter,
   UserStatsListItem,
   UserPracticeStats,
+  StudentStatsFilter,
   StudentStatsItem,
   VersionRequest,
   QuizContentTree,
@@ -114,6 +116,8 @@ import type {
   QuizModule,
   QuizModuleCreate,
   QuizActivationCode,
+  QuizActivationCodeBatch,
+  QuizActivationCodeFilter,
   QuizActivationCodeGenerateResponse,
   QuizActivationCodeStatus,
   QuizActivationValidityDays,
@@ -271,19 +275,25 @@ export const quizService = {
     )
   },
 
-  async listActivationCodes(libraryId: number, params: { status?: QuizActivationCodeStatus; page?: number; page_size?: number } = {}, signal?: AbortSignal): Promise<PageData<QuizActivationCode>> {
+  async listActivationCodes(libraryId: number, params: QuizActivationCodeFilter = {}, signal?: AbortSignal): Promise<PageData<QuizActivationCode>> {
     return parsed(
       pageSchema(QuizActivationCodeSchema),
-      await http.get(`/admin/quiz/libraries/${libraryId}/activation-codes`, queryConfig({ ...params, code_schema: 3 }, signal)),
+      await http.get(`/admin/quiz/libraries/${libraryId}/activation-codes`, queryConfig({ ...params, note_is_null: params.note_is_null || undefined, code_schema: 3 }, signal)),
     )
   },
 
-  async exportActivationCodesCsv(libraryId: number, status?: QuizActivationCodeStatus, signal?: AbortSignal): Promise<Blob> {
+  async listActivationCodeBatches(libraryId: number, signal?: AbortSignal): Promise<QuizActivationCodeBatch[]> {
+    return parsed(
+      ActivationCodeBatchListSchema,
+      await http.get(`/admin/quiz/libraries/${libraryId}/activation-code-batches`, { signal }),
+    )
+  },
+
+  async exportActivationCodesCsv(libraryId: number, params: QuizActivationCodeFilter = {}, signal?: AbortSignal): Promise<Blob> {
     return http.get<Blob>(`/admin/quiz/libraries/${libraryId}/activation-codes/export`, {
-      params: { status, code_schema: 3 },
+      ...queryConfig({ ...params, note_is_null: params.note_is_null || undefined, code_schema: 3 }, signal),
       responseType: 'blob',
       timeout: 60000,
-      signal,
     })
   },
 
@@ -545,18 +555,18 @@ export const quizService = {
   },
 
   async listStudentStats(
-    params: { library_id: number; date_from?: string; date_to?: string; page?: number; page_size?: number },
+    params: StudentStatsFilter,
     signal?: AbortSignal,
   ): Promise<PageData<StudentStatsItem>> {
-    return parsed(StudentStatsPageSchema, await http.get('/admin/quiz/stats/students', queryConfig(params, signal)))
+    return parsed(StudentStatsPageSchema, await http.get('/admin/quiz/stats/students', queryConfig({ ...params, note_is_null: params.note_is_null || undefined }, signal)))
   },
 
   async exportStudentStatsCsv(
-    params: { library_id: number; date_from?: string; date_to?: string },
+    params: StudentStatsFilter,
     signal?: AbortSignal,
   ): Promise<Blob> {
     return http.get<Blob>('/admin/quiz/stats/students/export', {
-      params,
+      params: { ...params, note_is_null: params.note_is_null || undefined },
       responseType: 'blob',
       timeout: 60000,
       signal,
