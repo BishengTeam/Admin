@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import dayjs from 'dayjs'
 import {
   Alert,
   Button,
+  Checkbox,
   Col,
   DatePicker,
   Descriptions,
@@ -33,7 +34,7 @@ import { usePagination } from '@/hooks/usePagination'
 import { ConsultationGroupDialog } from '@/components/ConsultationGroupDialog'
 import { certProductService } from '@/services/certProduct'
 import { nispService } from '@/services/nisp'
-import type { NispBatch } from '@/services/nisp'
+import type { NispBatch, NispBatchAudit, NispReschedulePreview } from '@/services/nisp'
 import type { CertProduct } from '@/types/certProduct'
 import { formatDate, formatPrice } from '@/utils/format'
 import { hasConfiguredContent } from './batchContent'
@@ -88,15 +89,53 @@ function formatDateOrNull(value?: string | null): string {
   return value ? formatDate(value) : '-'
 }
 
+function isoOrNull(value?: dayjs.Dayjs | null): string | null {
+  return value ? value.toISOString() : null
+}
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  'nisp.batch.create': '创建批次',
+  'nisp.batch.update': '更新批次',
+  'nisp.batch.publish': '发布批次',
+  'nisp.batch.close': '关闭报名',
+  'nisp.batch.cancel': '取消批次',
+  'nisp.batch.reschedule': '改期',
+}
+
+function auditSummaryText(item: NispBatchAudit): string {
+  const summary = item.summary || {}
+  const before = summary.before as Record<string, unknown> | undefined
+  const after = summary.after as Record<string, unknown> | undefined
+  if (before && after) {
+    return [
+      `考试时间 ${formatDateOrNull(before.exam_date as string | null)} → ${formatDateOrNull(after.exam_date as string | null)}`,
+      `报名截止 ${formatDateOrNull(before.apply_end as string | null)} → ${formatDateOrNull(after.apply_end as string | null)}`,
+      before.status !== after.status ? `状态 ${before.status} → ${after.status}` : '',
+    ].filter(Boolean).join('；')
+  }
+  const changed = summary.changed_fields
+  if (Array.isArray(changed) && changed.length) return `字段：${changed.join('、')}`
+  return Object.keys(summary).length ? JSON.stringify(summary) : '-'
+}
+
 export default function NispBatchOverrides() {
   const navigate = useNavigate()
   const [batchOpen, setBatchOpen] = useState(false)
   const [editingBatch, setEditingBatch] = useState<NispBatch | null>(null)
   const [savingAction, setSavingAction] = useState<'draft' | 'publish' | 'edit' | 'content' | null>(null)
   const [qrcodeBatch, setQrcodeBatch] = useState<NispBatch | null>(null)
+  const [rescheduleTarget, setRescheduleTarget] = useState<NispBatch | null>(null)
+  const [reschedulePreview, setReschedulePreview] = useState<NispReschedulePreview | null>(null)
+  const [rescheduleLoading, setRescheduleLoading] = useState(false)
+  const [rescheduleSaving, setRescheduleSaving] = useState(false)
+  const [auditTarget, setAuditTarget] = useState<NispBatch | null>(null)
+  const [auditItems, setAuditItems] = useState<NispBatchAudit[]>([])
+  const [auditLoading, setAuditLoading] = useState(false)
+  const rescheduleRequest = useRef(0)
   const [products, setProducts] = useState<CertProduct[]>([])
   const [productsLoading, setProductsLoading] = useState(true)
   const [form] = Form.useForm()
+  const [rescheduleForm] = Form.useForm()
   const returnContext = useMemo(readBatchListContext, [])
   const [keyword, setKeyword] = useState<string | undefined>(returnContext.keyword)
   const [levelFilter, setLevelFilter] = useState<'1' | '2' | undefined>(returnContext.level)
@@ -330,6 +369,103 @@ export default function NispBatchOverrides() {
     setBatchOpen(true)
   }
 
+  const openReschedule = async (batch: NispBatch) => {
+    const request = ++rescheduleRequest.current
+    setRescheduleTarget(batch)
+    setReschedulePreview(null)
+    setRescheduleLoading(true)
+    rescheduleForm.resetFields()
+    rescheduleForm.setFieldsValue({
+      exam_date: batch.exam_date ? dayjs(batch.exam_date) : undefined,
+      apply_end: batch.apply_end ? dayjs(batch.apply_end) : undefined,
+      exam_location: batch.exam_location ?? undefined,
+      reopen_registration: false,
+      confirm_enrolled: false,
+    })
+    try {
+      const preview = await nispService.reschedulePreview(batch.id)
+      if (request === rescheduleRequest.current) setReschedulePreview(preview)
+    } catch (error) {
+      if (request === rescheduleRequest.current) {
+        message.error(error instanceof Error ? error.message : '加载改期影响失败')
+        setRescheduleTarget(null)
+      }
+    } finally {
+      if (request === rescheduleRequest.current) setRescheduleLoading(false)
+    }
+  }
+
+  const closeReschedule = () => {
+    rescheduleRequest.current += 1
+    setRescheduleTarget(null)
+    setReschedulePreview(null)
+    setRescheduleLoading(false)
+    setRescheduleSaving(false)
+  }
+
+  const submitReschedule = async () => {
+    if (!rescheduleTarget) return
+    let values: Record<string, unknown>
+    try {
+      values = await rescheduleForm.validateFields()
+    } catch {
+      return
+    }
+    const nextExam = isoOrNull(values.exam_date as dayjs.Dayjs | undefined)
+    const nextEnd = isoOrNull(values.apply_end as dayjs.Dayjs | undefined)
+    const nextLocation = values.exam_location
+      ? String(values.exam_location).trim()
+      : ''
+    const currentExam = rescheduleTarget.exam_date
+    const currentEnd = rescheduleTarget.apply_end
+    const currentLocation = rescheduleTarget.exam_location ?? ''
+    const payload: {
+      exam_date?: string
+      apply_end?: string
+      exam_location?: string | null
+      reopen_registration?: boolean
+      confirm_enrolled?: boolean
+      reason: string
+    } = {
+      confirm_enrolled: Boolean(values.confirm_enrolled),
+      reason: String(values.reason ?? '').trim(),
+    }
+    if (nextExam && nextExam !== currentExam) payload.exam_date = nextExam
+    if (nextEnd && nextEnd !== currentEnd) payload.apply_end = nextEnd
+    if (nextLocation !== currentLocation) payload.exam_location = nextLocation
+    if (values.reopen_registration) payload.reopen_registration = true
+    if (!payload.exam_date && !payload.apply_end && payload.exam_location === undefined) {
+      message.warning('请至少修改一项：考试时间/报名截止/考试地点')
+      return
+    }
+
+    setRescheduleSaving(true)
+    try {
+      await nispService.rescheduleBatch(rescheduleTarget.id, payload)
+      message.success('已改期，考生须知将自动失效并需重新确认')
+      closeReschedule()
+      refresh()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '改期失败')
+    } finally {
+      setRescheduleSaving(false)
+    }
+  }
+
+  const openAudit = async (batch: NispBatch) => {
+    setAuditTarget(batch)
+    setAuditItems([])
+    setAuditLoading(true)
+    try {
+      const page = await nispService.batchAudit(batch.id, { page: 1, page_size: 200 })
+      setAuditItems(page.items)
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '加载变更记录失败')
+    } finally {
+      setAuditLoading(false)
+    }
+  }
+
   const displayContentFields = (
     <>
       <Form.Item
@@ -496,6 +632,11 @@ export default function NispBatchOverrides() {
             key: 'content',
             label: '编辑展示内容',
           },
+          ['published', 'registration_closed'].includes(row.plan_status) && {
+            key: 'reschedule',
+            label: '改期',
+          },
+          { key: 'audit', label: '变更记录' },
           row.plan_status === 'published' && {
             key: 'close',
             label: '关闭报名',
@@ -525,6 +666,8 @@ export default function NispBatchOverrides() {
                 onClick: ({ key }) => {
                   if (key === 'edit') handleEdit(row)
                   if (key === 'content') handleEditContent(row)
+                  if (key === 'reschedule') void openReschedule(row)
+                  if (key === 'audit') void openAudit(row)
                   if (key === 'publish') void publishBatch(row)
                   if (key === 'close') void closeRegistration(row)
                   if (key === 'cancel') cancelBatch(row)
@@ -819,6 +962,134 @@ export default function NispBatchOverrides() {
           </Typography.Text>
         </Form>
         )}
+      </Drawer>
+
+      <Modal
+        title={rescheduleTarget ? `NISP 批次改期 · ${rescheduleTarget.plan_name}` : 'NISP 批次改期'}
+        open={Boolean(rescheduleTarget)}
+        onCancel={closeReschedule}
+        onOk={() => void submitReschedule()}
+        confirmLoading={rescheduleSaving}
+        okButtonProps={{ disabled: rescheduleLoading }}
+        okText='保存改期'
+        width={640}
+        destroyOnHidden
+      >
+        {rescheduleLoading && <Alert type='info' showIcon message='正在读取该批次的有效报名与已支付人数…' />}
+        {reschedulePreview && (
+          <>
+            <Descriptions size='small' bordered column={2} style={{ marginBottom: 16 }}>
+              <Descriptions.Item label='当前考试时间'>
+                {formatDateOrNull(reschedulePreview.current_exam_date)}
+              </Descriptions.Item>
+              <Descriptions.Item label='当前报名截止'>
+                {formatDateOrNull(reschedulePreview.current_apply_end)}
+              </Descriptions.Item>
+              <Descriptions.Item label='有效报名'>
+                {reschedulePreview.active_registrations} 人
+              </Descriptions.Item>
+              <Descriptions.Item label='已支付'>
+                {reschedulePreview.paid_registrations} 人
+              </Descriptions.Item>
+            </Descriptions>
+            {reschedulePreview.active_registrations > 0 && (
+              <Alert
+                type='warning'
+                showIcon
+                style={{ marginBottom: 16 }}
+                message='改期不会自动退款或改约，请另行通知已报名考生；考生须知会失效并需重新确认。'
+              />
+            )}
+          </>
+        )}
+        <Form form={rescheduleForm} layout='vertical'>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name='exam_date' label='新考试时间'>
+                <DatePicker showTime style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name='apply_end' label='新报名截止'>
+                <DatePicker showTime style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name='exam_location' label='考试地点'>
+            <Input maxLength={256} placeholder='不修改可留空；清空表示移除考试地点' />
+          </Form.Item>
+          {reschedulePreview?.plan_status === 'registration_closed' && (
+            <Form.Item name='reopen_registration' valuePropName='checked'>
+              <Checkbox>同时重新开放报名（调整报名截止时必选）</Checkbox>
+            </Form.Item>
+          )}
+          <Form.Item
+            name='reason'
+            label='改期原因'
+            rules={[{ required: true, whitespace: true, message: '请填写官方改期依据' }]}
+          >
+            <Input.TextArea rows={3} maxLength={500} showCount placeholder='如：官方调整考试安排' />
+          </Form.Item>
+          {Boolean(reschedulePreview?.active_registrations) && (
+            <Form.Item
+              name='confirm_enrolled'
+              valuePropName='checked'
+              rules={[{
+                validator: (_, value) => value
+                  ? Promise.resolve()
+                  : Promise.reject(new Error('请确认已知悉对已报名考生的影响')),
+              }]}
+            >
+              <Checkbox>我已确认改期对已报名考生的影响</Checkbox>
+            </Form.Item>
+          )}
+        </Form>
+      </Modal>
+
+      <Drawer
+        title={auditTarget ? `变更记录 · ${auditTarget.plan_name}` : '变更记录'}
+        open={Boolean(auditTarget)}
+        onClose={() => setAuditTarget(null)}
+        width='min(900px, 94vw)'
+      >
+        <Table
+          rowKey='id'
+          size='small'
+          loading={auditLoading}
+          dataSource={auditItems}
+          pagination={false}
+          columns={[
+            {
+              title: '时间',
+              dataIndex: 'created_at',
+              width: 170,
+              render: (value: string) => formatDate(value),
+            },
+            {
+              title: '动作',
+              dataIndex: 'action',
+              width: 120,
+              render: (value: string) => AUDIT_ACTION_LABELS[value] || value,
+            },
+            {
+              title: '操作人',
+              dataIndex: 'actor_admin_id',
+              width: 100,
+              render: (value: number | null) => value ? `#${value}` : '系统',
+            },
+            {
+              title: '原因',
+              dataIndex: 'reason',
+              width: 180,
+              ellipsis: true,
+              render: (value: string | null) => value || '-',
+            },
+            {
+              title: '变更摘要',
+              render: (_, row: NispBatchAudit) => auditSummaryText(row),
+            },
+          ]}
+        />
       </Drawer>
 
       <ConsultationGroupDialog

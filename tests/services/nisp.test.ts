@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { http } from '@/core/request'
 import { nispService } from '@/services/nisp'
 
-vi.mock('@/core/request', () => ({ http: { post: vi.fn() } }))
+vi.mock('@/core/request', () => ({
+  http: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+}))
 
 describe('NISP operations', () => {
   beforeEach(() => { vi.clearAllMocks() })
@@ -71,5 +73,28 @@ describe('NISP operations', () => {
         description: '批次说明',
         registration_notice: '注意事项',
       }))
+  })
+
+  it('uses reschedule preview/save and batch audit endpoints', async () => {
+    vi.mocked(http.get).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 50 })
+    vi.mocked(http.put).mockResolvedValue({ id: 9 })
+    await nispService.reschedulePreview(9)
+    expect(http.get).toHaveBeenCalledWith('/admin/nisp/batches/9/reschedule-preview')
+
+    await nispService.rescheduleBatch(9, {
+      exam_date: '2026-12-20T00:00:00Z',
+      reason: '官方改期',
+      confirm_enrolled: true,
+    })
+    expect(http.put).toHaveBeenCalledWith('/admin/nisp/batches/9/schedule', {
+      exam_date: '2026-12-20T00:00:00Z',
+      reason: '官方改期',
+      confirm_enrolled: true,
+    })
+
+    await nispService.batchAudit(9, { page: 1, page_size: 50 })
+    expect(http.get).toHaveBeenCalledWith('/admin/nisp/batches/9/audit', {
+      params: { page: 1, page_size: 50 },
+    })
   })
 })

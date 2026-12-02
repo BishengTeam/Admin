@@ -33,6 +33,25 @@ export interface NispBatch {
   updated_at: string
 }
 
+export interface NispReschedulePreview {
+  batch_id: number
+  plan_status: string
+  active_registrations: number
+  paid_registrations: number
+  current_exam_date: string | null
+  current_apply_end: string | null
+  can_reschedule_without_reopen: boolean
+}
+
+export interface NispBatchAudit {
+  id: number
+  action: string
+  actor_admin_id: number | null
+  reason: string | null
+  summary: Record<string, unknown>
+  created_at: string
+}
+
 export interface NispRegistration {
   payment_summary?: RegistrationPaymentSummary | null
   id: number
@@ -268,6 +287,31 @@ export const nispService = {
     },
   ): Promise<NispBatch> {
     return http.put(`/admin/nisp/batches/${id}`, data)
+  },
+
+  reschedulePreview(id: number): Promise<NispReschedulePreview> {
+    return http.get(`/admin/nisp/batches/${id}/reschedule-preview`)
+  },
+
+  rescheduleBatch(
+    id: number,
+    data: {
+      exam_date?: string | null
+      apply_end?: string | null
+      exam_location?: string | null
+      reopen_registration?: boolean
+      confirm_enrolled?: boolean
+      reason: string
+    },
+  ): Promise<NispBatch> {
+    return http.put(`/admin/nisp/batches/${id}/schedule`, data)
+  },
+
+  batchAudit(
+    id: number,
+    params: { page?: number; page_size?: number },
+  ): Promise<PageData<NispBatchAudit>> {
+    return http.get(`/admin/nisp/batches/${id}/audit`, { params })
   },
 
   publishBatch(id: number): Promise<NispBatch> {
