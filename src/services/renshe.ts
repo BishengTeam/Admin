@@ -133,8 +133,16 @@ export const rensheService = {
     return http.get<PageData<RensheRefund>>('/admin/cert-products/renshe/refunds', { params })
   },
 
-  async decideRefund(refundId: number, data: RensheRefundDecisionPayload): Promise<RensheRefund> {
-    return http.post<RensheRefund>(`/admin/cert-products/renshe/refunds/${refundId}/decision`, data)
+  async decideRefund(
+    refundId: number,
+    data: RensheRefundDecisionPayload,
+    reauthToken?: string,
+  ): Promise<RensheRefund> {
+    return http.post<RensheRefund>(
+      `/admin/cert-products/renshe/refunds/${refundId}/decision`,
+      data,
+      reauthToken ? { headers: { 'X-Reauth-Token': reauthToken } } : undefined,
+    )
   },
 
   async listCleanupRuns(planId: number): Promise<RensheCleanupRun[]> {

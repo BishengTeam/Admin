@@ -113,8 +113,8 @@ export default function NispBatchWorkbench() {
   const openRegistrationId = Number(searchParams.get('openRegistrationId'))
   const refundRegistrationId = Number(searchParams.get('refundRegistrationId'))
   const navigate = useNavigate()
-  const canExport = usePermission('nisp:export')
-  const canRefund = usePermission('nisp:refund')
+  const canExport = usePermission('nisp:info_review')
+  const canRefund = usePermission('nisp:payment_review')
   const [batch, setBatch] = useState<NispBatch | null>(null)
   const [keywordInput, setKeywordInput] = useState('')
   const [filters, setFilters] = useState<RegistrationFilters>(() => ({

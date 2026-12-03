@@ -72,7 +72,7 @@ export default function RegistrationReviewDrawer({
   onNextPending,
 }: Props) {
   const navigate = useNavigate()
-  const canViewRefunds = usePermission('nisp:refund')
+  const canViewRefunds = usePermission('nisp:payment_review')
   const [detail, setDetail] = useState<NispRegistration | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -174,13 +174,11 @@ export default function RegistrationReviewDrawer({
     }
     setSubmitting(true)
     try {
-      const token = await ensureReauthenticated()
-      if (!token) throw new Error('请重新验证管理员密码')
-      const result = await nispService.rejectAndRefund(current.id, {
+      const result = await nispService.rejectRegistration(current.id, {
         reason_code: 'review_rejected',
         reason_detail: refundReason.trim(),
-      }, token)
-      message.success('退款申请已处理，请在退款工作台继续办理')
+      })
+      message.success('已拒绝并生成退款申请，请等待流水审核')
       setRefundOpen(false)
       setRefundReason('')
       setDetail(result)

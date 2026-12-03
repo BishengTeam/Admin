@@ -28,7 +28,7 @@ beforeAll(() => {
 beforeEach(() => {
   mocks.sign.mockReset()
   mocks.sign.mockImplementation(async (id: number, kind: string) => ({ url: `/signed/${id}-${kind}.jpg`, expires_in: 60 }))
-  useAuthStore.setState({ permissions: ['renshe:review'], initialized: true })
+  useAuthStore.setState({ permissions: ['renshe:info_review'], initialized: true })
 })
 
 afterEach(cleanup)

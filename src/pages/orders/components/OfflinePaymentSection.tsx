@@ -39,7 +39,7 @@ export default function OfflinePaymentSection({ orderId, onChanged, mode = 'orde
     {(['paid', 'completed'].includes(payment.order_status) || (payment.order_status === 'closed' && payment.status === 'exception')) && can('offline:confirm') && <Button onClick={() => setAction('exception')}>记录异常处理说明</Button>}
     {mode === 'order' && payment.status === 'exception' && ['pending', 'closed'].includes(payment.order_status) && can('offline:refund') && <Button onClick={() => setAction('resolve')}>登记异常转账已实际退回</Button>}
     {mode === 'order' && payment.refund_business === 'order' && ['paid', 'completed'].includes(payment.order_status) && <Space>
-      {can('order:write') && !payment.generic_refund_approved && <Button onClick={() => setAction('refund-approval')}>审批退款</Button>}
+      {can('offline:refund') && !payment.generic_refund_approved && <Button onClick={() => setAction('refund-approval')}>审批退款</Button>}
       {can('offline:refund') && payment.generic_refund_approved && <Button onClick={() => setAction('refund')}>登记线下退款</Button>}
     </Space>}
   </Space>

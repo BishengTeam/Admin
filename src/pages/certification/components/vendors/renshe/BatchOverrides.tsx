@@ -230,7 +230,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
   const selectedProject = projects.find(item => item.code === projectCode)
   const coreLocked = Boolean(editingPlan?.published_at)
   const selectedConfig = editingPlan && configId === editingPlan.renshe_config_id && projectCode === editingPlan.product_type ? editingPlan.renshe_config : selectedProject?.config
-  const canWrite = usePermission('user:write')
+  const canWrite = usePermission('renshe:info_review')
   const { admin } = useAuth()
   const isSuperAdmin = admin?.role === 'super_admin'
 

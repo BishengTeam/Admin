@@ -76,7 +76,13 @@ export default function TypeWorkbench({ type: typeProp }: { type?: string }) {
       })
     }
 
-    if (hasPermission(permissions, 'content:read')) items.push({ key: 'notice', label: '报名须知', children: <EnrollmentNoticeTab key={type} type={type as CertType} /> })
+    const infoPermission = type ? {
+      h3c: 'h3c:info_review',
+      nisp: 'nisp:info_review',
+      renshe: 'renshe:info_review',
+      sangfor: 'sangfor:info_review',
+    }[type] : undefined
+    if (hasPermission(permissions, infoPermission)) items.push({ key: 'notice', label: '报名须知', children: <EnrollmentNoticeTab key={type} type={type as CertType} /> })
     return items
   }, [type, profile, permissions])
 

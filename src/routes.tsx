@@ -52,6 +52,7 @@ const H3cBatchExportWorkbench = lazy(() => import('@/pages/certification/compone
 const NispBatchWorkbench = lazy(() => import('@/pages/certification/components/vendors/nisp/BatchWorkbench'))
 const RensheBatchWorkbench = lazy(() => import('@/pages/certification/components/vendors/renshe/BatchWorkbench'))
 const SangforBatchWorkbench = lazy(() => import('@/pages/certification/components/vendors/sangfor/BatchWorkbench'))
+const PaymentReview = lazy(() => import('@/pages/payment-review'))
 const JobManagement = lazy(() => import('@/pages/operations/jobs'))
 const TrainingManagement = lazy(() => import('@/pages/operations/training'))
 const ActivityManagement = lazy(() => import('@/pages/operations/activities'))
@@ -129,15 +130,17 @@ export const adminRoutes: AppRoute[] = [
       icon: 'SafetyCertificateOutlined',
       permissions: [
         'content:list',
-        'h3c:review',
-        'h3c:export',
-        'h3c:refund',
+        'h3c:info_review',
+        'h3c:payment_review',
         'user:list',
         'user:write',
         'order:list',
-        'nisp:review',
-        'nisp:export',
-        'nisp:refund',
+        'nisp:info_review',
+        'nisp:payment_review',
+        'renshe:info_review',
+        'renshe:payment_review',
+        'sangfor:info_review',
+        'sangfor:payment_review',
       ],
     },
     children: [
@@ -157,7 +160,7 @@ export const adminRoutes: AppRoute[] = [
         meta: {
           title: '新华三认证',
           icon: 'ClusterOutlined',
-          permissions: ['h3c:review', 'h3c:export', 'h3c:refund'],
+          permissions: ['h3c:info_review', 'h3c:payment_review'],
         },
       },
       {
@@ -166,7 +169,7 @@ export const adminRoutes: AppRoute[] = [
         meta: {
           title: 'H3C 批次工作台',
           icon: 'FileZipOutlined',
-          permissions: ['h3c:review', 'h3c:export', 'h3c:refund'],
+          permissions: ['h3c:info_review', 'h3c:payment_review'],
           hidden: true,
           activeMenuKey: 'certification/h3c',
         },
@@ -177,7 +180,7 @@ export const adminRoutes: AppRoute[] = [
         meta: {
           title: 'H3C 批次工作台',
           icon: 'FileZipOutlined',
-          permissions: ['h3c:review', 'h3c:export', 'h3c:refund'],
+          permissions: ['h3c:info_review', 'h3c:payment_review'],
           hidden: true,
           activeMenuKey: 'certification/h3c',
         },
@@ -188,7 +191,7 @@ export const adminRoutes: AppRoute[] = [
         meta: {
           title: '职业技能等级认证',
           icon: 'AuditOutlined',
-          permissions: ['user:list', 'user:write', 'order:list'],
+          permissions: ['renshe:info_review', 'renshe:payment_review'],
         },
       },
       {
@@ -197,7 +200,7 @@ export const adminRoutes: AppRoute[] = [
         meta: {
           title: '人社批次工作台',
           icon: 'AuditOutlined',
-          permissions: ['user:list', 'user:write', 'order:list'],
+          permissions: ['renshe:info_review', 'renshe:payment_review'],
           hidden: true,
           activeMenuKey: 'certification/renshe',
         },
@@ -208,7 +211,7 @@ export const adminRoutes: AppRoute[] = [
         meta: {
           title: 'NISP认证',
           icon: 'FileSearchOutlined',
-          permissions: ['nisp:review', 'nisp:export', 'nisp:refund'],
+          permissions: ['nisp:info_review', 'nisp:payment_review'],
         },
       },
       {
@@ -217,7 +220,7 @@ export const adminRoutes: AppRoute[] = [
         meta: {
           title: 'NISP 批次工作台',
           icon: 'FileZipOutlined',
-          permissions: ['nisp:review', 'nisp:export', 'nisp:refund'],
+          permissions: ['nisp:info_review', 'nisp:payment_review'],
           hidden: true,
           activeMenuKey: 'certification/nisp',
         },
@@ -225,14 +228,28 @@ export const adminRoutes: AppRoute[] = [
       {
         path: 'sangfor',
         element: <TypeWorkbench type='sangfor' />,
-        meta: { title: '深信服认证', icon: 'SafetyCertificateOutlined', permissions: ['content:list', 'order:list'] },
+        meta: { title: '深信服认证', icon: 'SafetyCertificateOutlined', permissions: ['sangfor:info_review', 'sangfor:payment_review'] },
       },
       {
         path: 'sangfor/batches/:batchId',
         element: <SangforBatchWorkbench />,
-        meta: { title: '深信服批次工作台', icon: 'SafetyCertificateOutlined', permissions: ['order:list'], hidden: true, activeMenuKey: 'certification/sangfor' },
+        meta: { title: '深信服批次工作台', icon: 'SafetyCertificateOutlined', permissions: ['sangfor:info_review', 'sangfor:payment_review'], hidden: true, activeMenuKey: 'certification/sangfor' },
       },
     ],
+  },
+  {
+    path: 'payment-review',
+    element: <PaymentReview />,
+    meta: {
+      title: '流水审核',
+      icon: 'AuditOutlined',
+      permissions: [
+        'h3c:payment_review',
+        'nisp:payment_review',
+        'renshe:payment_review',
+        'sangfor:payment_review',
+      ],
+    },
   },
   {
     menuKey: 'learning',

@@ -6,7 +6,7 @@ import RegistrationReviewDrawer from '@/pages/certification/components/vendors/h
 import type { H3cRegistration } from '@/types/h3c'
 
 const mocks = vi.hoisted(() => ({ detail: vi.fn(), refund: vi.fn(), reauth: vi.fn() }))
-vi.mock('@/services/h3c', () => ({ h3cService: { getRegistration: mocks.detail, rejectAndRefund: mocks.refund } }))
+vi.mock('@/services/h3c', () => ({ h3cService: { getRegistration: mocks.detail, rejectRegistration: mocks.refund } }))
 vi.mock('@/hooks/usePermission', () => ({ usePermission: () => true }))
 vi.mock('@/hooks/useReauthentication', () => ({ useReauthentication: () => ({ ensureReauthenticated: mocks.reauth, reauthDialog: null }) }))
 vi.mock('@/pages/certification/components/shared/ReviewDetailDrawer', () => ({ default: ({ footer, informationItems, materialItems }: { footer: React.ReactNode; informationItems: {label: string; content: React.ReactNode}[]; materialItems: {label: React.ReactNode}[] }) => <>{informationItems.map((item, i) => <div key={i}>{item.label}{item.content}</div>)}{materialItems.map((item, i) => <div key={i}>{item.label}</div>)}{footer}</> }))
@@ -39,21 +39,17 @@ it.each(['', '   '])('shows and focuses inline error before reauthentication for
   await waitFor(() => expect(input).toHaveFocus())
   expect(mocks.reauth).not.toHaveBeenCalled(); expect(mocks.refund).not.toHaveBeenCalled()
 })
-it('keeps reason after authentication cancellation or failed refund, then submits trimmed content once', async () => {
-  mocks.reauth.mockResolvedValueOnce(null).mockResolvedValue('reauth')
+it('keeps reason after a failed reject and submits trimmed content without reauthentication', async () => {
   mocks.refund.mockRejectedValueOnce(new Error('退款接口失败')).mockResolvedValue({ ...registration, status: 'refund_processing' })
   await open()
   const input = screen.getByRole('textbox', { name: '拒绝及退款原因' })
   fireEvent.change(input, { target: { value: '  材料不符  ' } })
   const submit = screen.getByRole('button', { name: '授权退款' })
   fireEvent.click(submit)
-  await waitFor(() => expect(mocks.reauth).toHaveBeenCalledTimes(1))
-  expect(input).toHaveValue('  材料不符  '); expect(mocks.refund).not.toHaveBeenCalled()
-  await waitFor(() => expect(submit).not.toHaveClass('ant-btn-loading'))
-  fireEvent.click(submit)
   await waitFor(() => expect(message.error).toHaveBeenCalledWith('退款接口失败'))
   expect(input).toHaveValue('  材料不符  ')
   fireEvent.click(submit)
   await waitFor(() => expect(mocks.refund).toHaveBeenCalledTimes(2))
-  expect(mocks.refund).toHaveBeenLastCalledWith(7, { reason_code: 'review_rejected', reason_detail: '材料不符' }, 'reauth')
+  expect(mocks.refund).toHaveBeenLastCalledWith(7, { reason_code: 'review_rejected', reason_detail: '材料不符' })
+  expect(mocks.reauth).not.toHaveBeenCalled()
 })

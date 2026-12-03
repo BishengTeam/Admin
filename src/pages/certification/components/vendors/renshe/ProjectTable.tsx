@@ -68,9 +68,9 @@ function AdmissionRequirements({ requirements }: { requirements?: RensheCapabili
 }
 
 export default function ProjectTable() {
-  const canWrite = usePermission('content:write')
-  const canManageBatch = usePermission('user:write')
-  const canManageTemplates = usePermission('content:read')
+  const canWrite = usePermission('renshe:info_review')
+  const canManageBatch = usePermission('renshe:info_review')
+  const canManageTemplates = usePermission('renshe:info_review')
   const canOpenDocuments = usePermission('document:read')
   const [, setSearchParams] = useSearchParams()
   const [items, setItems] = useState<RensheProject[]>([])

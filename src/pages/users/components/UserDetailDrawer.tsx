@@ -88,7 +88,7 @@ export default function UserDetailDrawer({
   const [reviewing, setReviewing] = useState<ReviewTarget | null>(null)
   const canReview = usePermission('user:write')
   // 签名 URL 接口要求 cert:renshe（细粒度 renshe:review），无权限时不自动拉图，避免 403 红字
-  const canPreviewMaterials = usePermission('renshe:review')
+  const canPreviewMaterials = usePermission('renshe:info_review')
 
   if (!user) return null
 

@@ -95,7 +95,7 @@ export default function RegistrationReviewDrawer({
   onNextPending,
 }: Props) {
   const navigate = useNavigate()
-  const canViewRefunds = usePermission('h3c:refund')
+  const canViewRefunds = usePermission('h3c:payment_review')
   const [detail, setDetail] = useState<H3cRegistration | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -180,13 +180,11 @@ export default function RegistrationReviewDrawer({
     refundLock.current = true
     setSubmitting(true)
     try {
-      const token = await ensureReauthenticated()
-      if (!token) return
-      const result = await h3cService.rejectAndRefund(current.id, {
+      const result = await h3cService.rejectRegistration(current.id, {
         reason_code: 'review_rejected',
         reason_detail: reason,
-      }, token)
-      message.success('退款申请已处理，请在退款工作台继续办理')
+      })
+      message.success('已拒绝并生成退款申请，请等待流水审核')
       setRefundOpen(false)
       refundForm.resetFields()
       setDetail(result)

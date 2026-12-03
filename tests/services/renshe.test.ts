@@ -89,7 +89,18 @@ describe('renshe admin services', () => {
     expect(http.post).toHaveBeenCalledWith('/admin/cert-products/renshe/exports/51/retry')
 
     await rensheService.decideRefund(61, { decision: 'approved' })
-    expect(http.post).toHaveBeenCalledWith('/admin/cert-products/renshe/refunds/61/decision', { decision: 'approved' })
+    expect(http.post).toHaveBeenCalledWith(
+      '/admin/cert-products/renshe/refunds/61/decision',
+      { decision: 'approved' },
+      undefined,
+    )
+
+    await rensheService.decideRefund(62, { decision: 'rejected', reason: '材料不符' }, 'reauth-token')
+    expect(http.post).toHaveBeenLastCalledWith(
+      '/admin/cert-products/renshe/refunds/62/decision',
+      { decision: 'rejected', reason: '材料不符' },
+      { headers: { 'X-Reauth-Token': 'reauth-token' } },
+    )
 
     await rensheService.retryCleanupRun(71)
     expect(http.post).toHaveBeenCalledWith('/admin/cert-products/renshe/cleanup-runs/71/retry')

@@ -6,7 +6,7 @@ import { RefundWorkbench } from '@/components/RefundWorkbench'
 import TypeWorkbench from '@/pages/certification/TypeWorkbench'
 import type { RefundWorkbenchRecord } from '@/services/refundWorkbench'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), batchOptions: vi.fn(), permissions: ['order:list', 'offline:view', 'offline:refund'] }))
+const mocks = vi.hoisted(() => ({ list: vi.fn(), batchOptions: vi.fn(), permissions: ['sangfor:payment_review'] }))
 vi.mock('@/services/refundWorkbench', () => ({ refundWorkbenchService: { list: mocks.list, batchOptions: mocks.batchOptions } }))
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ admin: { role: 'certification_admin' }, permissions: mocks.permissions }) }))
 vi.mock('@/hooks/useReauthentication', () => ({ useReauthentication: () => ({ ensureReauthenticated: vi.fn(), reauthDialog: null }) }))
@@ -29,7 +29,7 @@ function setup(props: { embedded?: boolean; batchId?: number; registrationId?: n
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mocks.permissions = ['order:list', 'offline:view', 'offline:refund']
+  mocks.permissions = ['sangfor:payment_review']
   mocks.list.mockResolvedValue({ items: [row], total: 1, page: 1, page_size: 20, status_counts: { approved: 1, exception: 2, succeeded: 3 } })
   mocks.batchOptions.mockResolvedValue([{ value: 5, label: '测试批次' }])
   vi.spyOn(message, 'error').mockImplementation(() => (() => {}) as ReturnType<typeof message.error>)
@@ -99,8 +99,8 @@ it('uses exceptional transfer handling rather than normal refund registration', 
   expect((await screen.findByText('退款办理')).closest('[role="dialog"]')).toBeTruthy()
 })
 
-it('requires both ledger viewing and refund permissions for a refund action', async () => {
-  mocks.permissions = ['order:list', 'offline:refund']
+it('does not expose refund actions to information-review-only staff', async () => {
+  mocks.permissions = ['sangfor:info_review']
   setup()
   expect(await screen.findByText('退款考生')).toBeTruthy()
   expect(screen.queryByRole('button', { name: '登记线下退款' })).toBeNull()
@@ -108,12 +108,10 @@ it('requires both ledger viewing and refund permissions for a refund action', as
   expect(screen.getByRole('button', { name: /详\s*情/ })).toBeTruthy()
 })
 
-it('gives a ledger viewer read-only access without presenting registration actions', async () => {
-  mocks.permissions = ['order:list', 'offline:view']
+it('gives payment-review staff refund actions without registration shortcuts', async () => {
+  mocks.permissions = ['sangfor:payment_review']
   setup()
-  expect(await screen.findByRole('button', { name: '查看收退款' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '登记线下退款' })).toBeNull()
-  expect(screen.queryByRole('button', { name: '处理异常来款' })).toBeNull()
+  expect(await screen.findByRole('button', { name: '登记线下退款' })).toBeTruthy()
 })
 
 it('shows an unknown exceptional transfer amount as unverified instead of zero or the order fee', async () => {

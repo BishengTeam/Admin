@@ -1,0 +1,30 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import PaymentReviewPage from '@/pages/payment-review'
+
+const mocks = vi.hoisted(() => ({ permissions: ['h3c:payment_review'] }))
+
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({ permissions: mocks.permissions }),
+}))
+vi.mock('@/components/RefundWorkbench', () => ({
+  RefundWorkbench: ({ vendor }: { vendor: string }) => (
+    <div>refund-workbench:{vendor}</div>
+  ),
+}))
+
+afterEach(() => cleanup())
+
+it('shows only vendors the administrator can review for payment', () => {
+  mocks.permissions = ['h3c:payment_review', 'nisp:payment_review']
+  render(<PaymentReviewPage />)
+  expect(screen.getByText('refund-workbench:h3c')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'NISP' })).toBeTruthy()
+  expect(screen.queryByRole('tab', { name: '深信服' })).toBeNull()
+})
+
+it('shows an explicit empty state without payment grants', () => {
+  mocks.permissions = ['renshe:info_review']
+  render(<PaymentReviewPage />)
+  expect(screen.getByText(/没有认证流水审核权限/)).toBeTruthy()
+})

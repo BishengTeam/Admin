@@ -26,10 +26,10 @@ export default function SangforBatchWorkbench() {
   const batchId = Number(useParams().batchId)
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const canReview = usePermission('sangfor:review'), canExport = usePermission('sangfor:export')
-  const canViewOffline = usePermission('offline:view'), canApproveRefund = usePermission('order:write'), canRecordRefund = usePermission('offline:refund')
+  const canReview = usePermission('sangfor:info_review'), canExport = usePermission('sangfor:info_review')
+  const canViewOffline = usePermission('sangfor:payment_review'), canApproveRefund = usePermission('sangfor:payment_review'), canRecordRefund = usePermission('sangfor:payment_review')
   const canManageRefund = canViewOffline && (canApproveRefund || canRecordRefund)
-  const canViewRegistrations = usePermission('order:list')
+  const canViewRegistrations = usePermission('sangfor:info_review')
   const { ensureReauthenticated, reauthDialog } = useReauthentication()
   const [batch, setBatch] = useState<SangforBatch | null>(null)
   const [rows, setRows] = useState<SangforRegistration[]>([]), [total, setTotal] = useState(0)
@@ -186,7 +186,7 @@ export default function SangforBatchWorkbench() {
           {keyword && <Tag closable onClose={() => { setKeyword(''); setKeywordInput(''); setPage(1) }}>关键词：{keyword}</Tag>}
         </Space>}
         {canExport && <Space wrap><Text type='secondary'>已选 {selected.size} 人</Text><Button size='small' disabled={!selected.size} onClick={() => setSelectionMode('view')}>查看名单</Button><Button size='small' disabled={!selected.size} onClick={() => setSelected(new Map())}>清空选择</Button></Space>}
-        {!canViewRegistrations && <Alert type='warning' showIcon message='当前账号没有报名查看权限（order:list），无法加载报名人员。' />}
+        {!canViewRegistrations && <Alert type='warning' showIcon message='当前账号没有报名查看权限（sangfor:info_review），无法加载报名人员。' />}
         {error && <Alert type='error' showIcon message={error} action={<Button size='small' onClick={() => void load()}>重试</Button>} />}
         {peopleTable}
       </Space>

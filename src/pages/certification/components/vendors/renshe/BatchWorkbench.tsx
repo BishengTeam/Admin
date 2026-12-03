@@ -110,9 +110,9 @@ export default function RensheBatchWorkbench() {
   const openApplicationId = Number(searchParams.get('openRegistrationId'))
   const refundApplicationId = Number(searchParams.get('refundRegistrationId'))
   const navigate = useNavigate()
-  const canWrite = usePermission('renshe:review')
-  const canExport = usePermission('renshe:export')
-  const canRefund = usePermission('order:list')
+  const canWrite = usePermission('renshe:info_review')
+  const canExport = usePermission('renshe:info_review')
+  const canRefund = usePermission('renshe:payment_review')
   const [plan, setPlan] = useState<CertificationPlan | null>(null)
   const graduated = plan?.renshe_config?.qualification_rule === 'related_major_graduated_degree_v1'
     || Boolean((plan?.projects ?? []).some(item => item.config?.qualification_rule === 'related_major_graduated_degree_v1'))

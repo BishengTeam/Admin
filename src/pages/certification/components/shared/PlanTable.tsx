@@ -16,6 +16,13 @@ import type { CertType } from '../vendors/type-registry'
 const { RangePicker } = DatePicker
 const { Text } = Typography
 
+const INFO_WRITE_PERMISSION: Record<CertType, string> = {
+  h3c: 'h3c:info_review',
+  nisp: 'nisp:info_review',
+  renshe: 'renshe:info_review',
+  sangfor: 'sangfor:info_review',
+}
+
 interface PlanTableProps {
   type: CertType
   overrides?: React.ReactNode
@@ -39,7 +46,8 @@ function renderCapacity(plan: CertificationPlan): string {
 }
 
 export default function PlanTable({ type, overrides }: PlanTableProps) {
-  const canWrite = usePermission('content:write')
+  // 批次写接口已按厂商收敛到 info_review；content:write 仅作存量兼容。
+  const canWrite = usePermission(INFO_WRITE_PERMISSION[type]) || usePermission('content:write')
   const [plans, setPlans] = useState<CertificationPlan[]>([])
   const [products, setProducts] = useState<CertProduct[]>([])
   const [loading, setLoading] = useState(false)

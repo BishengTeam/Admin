@@ -138,13 +138,13 @@ export function RefundWorkbench({
   const [offlineRefund, setOfflineRefund] = useState<{ payment: OfflinePayment; row: RefundWorkbenchRecord } | null>(null)
   const [sangforOrderId, setSangforOrderId] = useState<number | null>(null)
   const navigate = useNavigate()
-  const { admin, permissions } = useAuth()
-  const isSuperAdmin = admin?.role === 'super_admin' || permissions.includes('*')
+  const { permissions } = useAuth()
   const canOpenRegistration = permissions.includes('*')
-    || permissions.includes(vendor === 'h3c' ? 'h3c:review' : vendor === 'nisp' ? 'nisp:review' : vendor === 'sangfor' ? 'sangfor:review' : 'user:list')
-  const canViewOffline = permissions.includes('*') || permissions.includes('offline:view')
-  const canRecordRefund = permissions.includes('*') || permissions.includes('offline:refund')
-  const canOpenBatch = vendor !== 'sangfor' || permissions.includes('*') || permissions.includes('content:read')
+    || permissions.includes(`${vendor}:info_review`)
+  const paymentReview = permissions.includes('*') || permissions.includes(`${vendor}:payment_review`)
+  const canViewOffline = paymentReview || permissions.includes('offline:view')
+  const canRecordRefund = paymentReview || permissions.includes('offline:refund')
+  const canOpenBatch = permissions.includes('*') || permissions.includes(`${vendor}:info_review`)
   const statuses = vendor === 'sangfor' ? SANGFOR_STATUS_CONFIG : STATUS_CONFIG
   const renderStatus = (value: string) => statusTag(value, statuses)
   const { ensureReauthenticated, reauthDialog } = useReauthentication()
@@ -276,7 +276,9 @@ export function RefundWorkbench({
       onOk: async () => {
         setProcessingId(row.id)
         try {
-          const updated = await nispService.confirmRefund(row.id)
+          const token = await ensureReauthenticated()
+          if (!token) throw new Error('请重新验证管理员密码')
+          const updated = await nispService.confirmRefund(row.id, token)
           message.success(row.paymentChannel === 'bank_transfer' ? '线下退款已审批，等待实际退款及登记' : 'NISP 退款已提交')
           setSelectedRecord(refundWorkbenchService.normalize('nisp', updated))
           refreshAfterChange()
@@ -299,7 +301,9 @@ export function RefundWorkbench({
       onOk: async () => {
         setProcessingId(row.id)
         try {
-          const updated = await rensheService.decideRefund(row.id, { decision: 'approved' })
+          const token = await ensureReauthenticated()
+          if (!token) throw new Error('请重新验证管理员密码')
+          const updated = await rensheService.decideRefund(row.id, { decision: 'approved' }, token)
           if (updated.status === 'failed') {
             message.error(updated.last_error || '退款发起失败')
           } else {
@@ -321,10 +325,12 @@ export function RefundWorkbench({
     const values = await rejectForm.validateFields()
     setProcessingId(rejecting.id)
     try {
+      const token = await ensureReauthenticated()
+      if (!token) throw new Error('请重新验证管理员密码')
       const updated = await rensheService.decideRefund(rejecting.id, {
         decision: 'rejected',
         reason: values.reason.trim(),
-      })
+      }, token)
       message.success('退款申请已驳回')
       setSelectedRecord(refundWorkbenchService.normalize('renshe', updated))
       setRejecting(null)
@@ -348,17 +354,17 @@ export function RefundWorkbench({
       return <Button onClick={() => setSangforOrderId(row.orderId)}>{label}</Button>
     }
     if (row.paymentChannel === 'bank_transfer' && row.status === 'approved') {
-      if (!permissions.includes('*') && !permissions.includes('offline:refund')) return null
+      if (!paymentReview && !permissions.includes('offline:refund')) return null
       return <Button onClick={async () => { try { setOfflineRefund({ payment: await offlinePaymentService.detail(row.orderId), row }) } catch (error) { uncertain(error) } }}>登记线下退款</Button>
     }
-    if (vendor === 'h3c' && ['requested', 'failed'].includes(row.status)) {
+    if (vendor === 'h3c' && paymentReview && ['requested', 'failed'].includes(row.status)) {
       return (
         <Button danger loading={processingId === row.id} onClick={() => confirmH3c(row)}>
           {row.paymentChannel === 'bank_transfer' ? '审批退款' : '确认退款'}
         </Button>
       )
     }
-    if (vendor === 'nisp' && ['requested', 'approved', 'processing', 'failed'].includes(row.status)) {
+    if (vendor === 'nisp' && paymentReview && ['requested', 'approved', 'processing', 'failed'].includes(row.status)) {
       return (
         row.status !== 'processing' ? (
           <Button type='primary' loading={processingId === row.id} onClick={() => confirmNisp(row)}>
@@ -367,10 +373,10 @@ export function RefundWorkbench({
         ) : null
       )
     }
-    if (vendor === 'renshe' && isSuperAdmin && row.status === 'requested') {
+    if (vendor === 'renshe' && paymentReview && row.status === 'requested') {
       return <Button type='primary' onClick={() => approveRenshe(row)}>批准</Button>
     }
-    if (vendor === 'renshe' && isSuperAdmin && row.status === 'failed') {
+    if (vendor === 'renshe' && paymentReview && row.status === 'failed') {
       return <Button onClick={() => approveRenshe(row, true)}>重试</Button>
     }
     return null
@@ -444,7 +450,7 @@ export function RefundWorkbench({
         <Space size={4}>
           <Button size='small' onClick={() => openDetail(row)}>详情</Button>
           {primaryAction(row)}
-          {vendor === 'renshe' && isSuperAdmin && row.status === 'requested' && (
+          {vendor === 'renshe' && paymentReview && row.status === 'requested' && (
             <Button size='small' danger onClick={() => setRejecting(row)}>驳回</Button>
           )}
         </Space>
@@ -614,7 +620,7 @@ export function RefundWorkbench({
 
             <Space wrap>
               {primaryAction(selected)}
-              {vendor === 'renshe' && isSuperAdmin && selected.status === 'requested' && (
+              {vendor === 'renshe' && paymentReview && selected.status === 'requested' && (
                 <Button danger onClick={() => setRejecting(selected)}>驳回</Button>
               )}
             </Space>

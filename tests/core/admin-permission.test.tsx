@@ -38,6 +38,7 @@ describe('fixed administrator role navigation', () => {
       'dashboard',
       'user-support',
       'certification',
+      'payment-review',
       'learning',
       'quiz',
       'orders',
@@ -50,6 +51,7 @@ describe('fixed administrator role navigation', () => {
       '数据概览',
       '用户与客服',
       '认证报名',
+      '流水审核',
       '课程与教学',
       '题库与考试',
       '订单管理',
@@ -128,11 +130,10 @@ describe('fixed administrator role navigation', () => {
       'user:list',
       'user:write',
       'order:list',
-      'h3c:batch_manage',
-      'h3c:review',
-      'h3c:export',
-      'h3c:refund',
-      'h3c:order_close',
+      'h3c:info_review',
+      'nisp:info_review',
+      'renshe:info_review',
+      'sangfor:info_review',
     ]
     const certAdminMenu = buildMenuItems(adminRoutes, certAdminPermissions, true, 'cert_admin') as Array<{
       key: string
@@ -144,6 +145,7 @@ describe('fixed administrator role navigation', () => {
       'certification/overview',
       'certification/h3c',
       'certification/renshe',
+      'certification/nisp',
       'certification/sangfor',
     ])
 

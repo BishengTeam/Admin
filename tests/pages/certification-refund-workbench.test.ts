@@ -84,8 +84,8 @@ describe('certification refund workbench', () => {
     const layout = readSource('src/layouts/AdminLayout.tsx')
     const workbench = readSource('src/pages/certification/TypeWorkbench.tsx')
 
-    expect(routes).toContain("'h3c:refund'")
-    expect(routes).toContain("'nisp:refund'")
+    expect(routes).toContain("'h3c:payment_review'")
+    expect(routes).toContain("'nisp:payment_review'")
     expect(routes).toContain("'order:list'")
     expect(layout).toContain('required.some')
     expect(workbench).toContain('hasPermission')

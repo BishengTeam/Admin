@@ -84,6 +84,12 @@ export const h3cService = {
       reauthHeaders(reauthToken),
     )
   },
+  rejectRegistration(
+    id: number,
+    data: { reason_code: string; reason_detail: string },
+  ): Promise<H3cRegistration> {
+    return http.post(`/admin/cert-products/h3c/registrations/${id}/reject`, data)
+  },
   finalReview(
     id: number,
     exportItemId: number,

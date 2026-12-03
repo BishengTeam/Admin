@@ -62,3 +62,30 @@ it('图片上传期间禁止保存和切换，完成上传后恢复操作', asyn
   expect(screen.getByRole('button', { name: '保存设置' })).toBeEnabled()
   expect(screen.getByRole('combobox', { name: '须知维护范围' })).toBeEnabled()
 })
+
+it('lets a pure info reviewer edit and save the H3C notice', async () => {
+  useAuthStore.setState({ permissions: ['h3c:info_review'], initialized: true })
+  vi.mocked(certificationJourneyService.save).mockResolvedValue({ ...content, version: 4 })
+  render(<EnrollmentNoticeTab type='h3c' />)
+  const title = await screen.findByRole('textbox', { name: '须知标题' })
+  await waitFor(() => expect(title).toHaveValue('报名须知'))
+  expect(title).toBeEnabled()
+  fireEvent.change(title, { target: { value: '信息审核员维护' } })
+  fireEvent.click(screen.getByRole('button', { name: '保存设置' }))
+  await waitFor(() =>
+    expect(certificationJourneyService.save).toHaveBeenCalledWith(
+      'h3c',
+      expect.objectContaining({ version: 3, title: '信息审核员维护' }),
+      undefined,
+    ),
+  )
+})
+
+it('keeps the notice read-only for reviewers of another vendor', async () => {
+  useAuthStore.setState({ permissions: ['nisp:info_review'], initialized: true })
+  render(<EnrollmentNoticeTab type='h3c' />)
+  const title = await screen.findByRole('textbox', { name: '须知标题' })
+  await waitFor(() => expect(title).toHaveValue('报名须知'))
+  expect(title).toBeDisabled()
+  expect(screen.queryByRole('button', { name: '保存设置' })).toBeNull()
+})

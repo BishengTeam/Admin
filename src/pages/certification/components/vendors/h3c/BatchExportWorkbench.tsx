@@ -139,8 +139,8 @@ export default function BatchExportWorkbench() {
   const openRegistrationId = Number(searchParams.get('openRegistrationId'))
   const refundRegistrationId = Number(searchParams.get('refundRegistrationId'))
   const navigate = useNavigate()
-  const canExport = usePermission('h3c:export')
-  const canRefund = usePermission('h3c:refund')
+  const canExport = usePermission('h3c:info_review')
+  const canRefund = usePermission('h3c:payment_review')
   const [batch, setBatch] = useState<H3cExamBatch | null>(null)
   const [keywordInput, setKeywordInput] = useState('')
   const [filters, setFilters] = useState<RegistrationFilters>(() => ({

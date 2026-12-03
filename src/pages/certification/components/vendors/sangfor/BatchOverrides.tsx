@@ -22,8 +22,8 @@ const date = (value: string | null) => value ? formatDate(value) : '-'
 
 export default function SangforBatchOverrides() {
   const navigate = useNavigate()
-  const canWrite = usePermission('content:write')
-  const canViewRegistrations = usePermission('order:list')
+  const canWrite = usePermission('sangfor:info_review')
+  const canViewRegistrations = usePermission('sangfor:info_review')
   const context = useMemo(readBatchListContext, [])
   const [rows, setRows] = useState<SangforBatch[]>([])
   const [products, setProducts] = useState<CertProduct[]>([])

@@ -29,8 +29,8 @@ export default function ApplicationDetailDrawer({ applicationId, open, onClose, 
   const seq = useRef(0)
   const activeId = useRef(applicationId); activeId.current = applicationId
   const confirmation = useRef<ReturnType<typeof Modal.confirm> | null>(null)
-  const canWrite = usePermission('renshe:review')
-  const canRefund = usePermission('order:list')
+  const canWrite = usePermission('renshe:info_review')
+  const canRefund = usePermission('renshe:payment_review')
   const { admin } = useAuth()
   const current = detail?.versions.find(version => version.id === detail.current_version_id)
   const requirements = current?.review_requirements

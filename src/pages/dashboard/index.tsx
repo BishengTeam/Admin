@@ -283,7 +283,7 @@ export default function Dashboard() {
             approved={d.h3c_approved ?? 0}
             finalApproved={d.cert_status?.h3c?.final_approved}
             color='#1677ff'
-            onClick={go('/admin/certification/h3c', ['h3c:review'])}
+            onClick={go('/admin/certification/h3c', ['h3c:info_review'])}
           />
         </Col>
         <Col xs={24} md={6}>
@@ -293,7 +293,7 @@ export default function Dashboard() {
             approved={d.nisp_approved ?? 0}
             finalApproved={d.cert_status?.nisp?.final_approved}
             color='#52c41a'
-            onClick={go('/admin/certification/nisp', ['nisp:review'])}
+            onClick={go('/admin/certification/nisp', ['nisp:info_review'])}
           />
         </Col>
         <Col xs={24} md={6}>

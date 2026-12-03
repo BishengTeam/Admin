@@ -351,8 +351,10 @@ export const nispService = {
     return http.get('/admin/nisp/refunds', { params })
   },
 
-  confirmRefund(id: number): Promise<NispRefund> {
-    return http.post(`/admin/nisp/refunds/${id}/confirm`)
+  confirmRefund(id: number, reauthToken: string): Promise<NispRefund> {
+    return http.post(`/admin/nisp/refunds/${id}/confirm`, undefined, {
+      headers: { 'X-Reauth-Token': reauthToken },
+    })
   },
 
   getRegistration(id: number): Promise<NispRegistration> {
@@ -376,6 +378,12 @@ export const nispService = {
     return http.post(`/admin/nisp/registrations/${id}/reject-refund`, data, {
       headers: { 'X-Reauth-Token': reauthToken },
     })
+  },
+  rejectRegistration(
+    id: number,
+    data: { reason_code: string; reason_detail: string },
+  ): Promise<NispRegistration> {
+    return http.post(`/admin/nisp/registrations/${id}/reject`, data)
   },
   finalReview(
     id: number,

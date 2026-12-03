@@ -6,7 +6,12 @@ import { usePermission } from '@/hooks/usePermission'
 import { certificationJourneyService, type JourneyCatalog, type JourneyContent } from '@/services/certificationJourney'
 import type { CertType } from '../vendors/type-registry'
 
-const WRITE_PERMISSION = { h3c: 'h3c:batch_manage', nisp: 'nisp:batch_manage', renshe: 'user:write', sangfor: 'content:write' }
+const WRITE_PERMISSION = {
+  h3c: 'h3c:info_review',
+  nisp: 'nisp:info_review',
+  renshe: 'renshe:info_review',
+  sangfor: 'sangfor:info_review',
+}
 
 export default function EnrollmentNoticeTab({ type }: { type: CertType }) {
   const canWrite = usePermission(WRITE_PERMISSION[type])

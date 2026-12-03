@@ -91,18 +91,17 @@ it('loads real export records and the refund list in the same workbench tabs', a
   expect(screen.getByText('没有符合条件的退款记录')).toBeTruthy()
 })
 
-it('lets finance-only staff start refund handling inside the batch without an orders page jump', async () => {
-  mocks.permissions = ['order:list', 'offline:view', 'offline:refund']
+it('lets staff with review and payment scopes start refund handling inside the batch', async () => {
+  mocks.permissions = ['sangfor:info_review', 'sangfor:payment_review']
   await open()
   fireEvent.click(await screen.findByRole('button', { name: '办理退款' }))
   // AntD's test-mode useId returns the same ID for simultaneous drawers.
   const finance = (await screen.findByText('退款办理')).closest('[role="dialog"]') as HTMLElement
   expect(within(finance).getByText('现有银行核账组件')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '初审通过' })).toBeNull()
 })
 
 it('does not expose finance handling to a reviewer without ledger viewing permission', async () => {
-  mocks.permissions = ['order:list', 'sangfor:review', 'order:write']
+  mocks.permissions = ['sangfor:info_review']
   await open()
   expect(await screen.findByRole('button', { name: '初审通过' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: '办理退款' })).toBeNull()
@@ -139,7 +138,7 @@ it('opens the drawer immediately with a loading state before details arrive', as
 })
 
 it('does not request registrations without order:list permission', async () => {
-  mocks.permissions = ['content:read']
+  mocks.permissions = []
   render(<MemoryRouter initialEntries={['/batches/5']}><Routes><Route path='/batches/:batchId' element={<BatchWorkbench />} /></Routes></MemoryRouter>)
 
   expect(await screen.findByText(/没有报名查看权限/)).toBeTruthy()
@@ -158,7 +157,7 @@ it('retries a failed detail request instead of ignoring the click', async () => 
 })
 
 it('does not activate the refund tab from a deep link without offline:view', async () => {
-  mocks.permissions = ['content:read', 'order:list']
+  mocks.permissions = ['sangfor:info_review']
   render(<MemoryRouter initialEntries={['/batches/5?tab=refunds']}><Routes><Route path='/batches/:batchId' element={<BatchWorkbench />} /></Routes></MemoryRouter>)
 
   expect(await screen.findByText('报名人员')).toBeTruthy()
