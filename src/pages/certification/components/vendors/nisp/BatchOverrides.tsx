@@ -37,7 +37,7 @@ import { nispService } from '@/services/nisp'
 import type { NispBatch, NispBatchAudit, NispReschedulePreview } from '@/services/nisp'
 import type { CertProduct } from '@/types/certProduct'
 import { formatDate, formatPrice } from '@/utils/format'
-import { hasConfiguredContent } from './batchContent'
+import { hasConfiguredContent, timestampChanged } from './batchContent'
 
 const LEVEL_LABELS: Record<string, string> = {
   '1': 'NISP一级',
@@ -110,7 +110,11 @@ function auditSummaryText(item: NispBatchAudit): string {
     return [
       `考试时间 ${formatDateOrNull(before.exam_date as string | null)} → ${formatDateOrNull(after.exam_date as string | null)}`,
       `报名截止 ${formatDateOrNull(before.apply_end as string | null)} → ${formatDateOrNull(after.apply_end as string | null)}`,
+      `考试地点 ${String(before.exam_location || '未设置')} → ${String(after.exam_location || '未设置')}`,
       before.status !== after.status ? `状态 ${before.status} → ${after.status}` : '',
+      typeof summary.active_registrations === 'number' ? `有效报名 ${summary.active_registrations} 人` : '',
+      typeof summary.paid_registrations === 'number' ? `已支付 ${summary.paid_registrations} 人` : '',
+      summary.reopened ? '已重新开放报名' : '',
     ].filter(Boolean).join('；')
   }
   const changed = summary.changed_fields
@@ -131,6 +135,9 @@ export default function NispBatchOverrides() {
   const [auditTarget, setAuditTarget] = useState<NispBatch | null>(null)
   const [auditItems, setAuditItems] = useState<NispBatchAudit[]>([])
   const [auditLoading, setAuditLoading] = useState(false)
+  const [auditTotal, setAuditTotal] = useState(0)
+  const [auditPage, setAuditPage] = useState(1)
+  const [auditPageSize, setAuditPageSize] = useState(50)
   const rescheduleRequest = useRef(0)
   const [products, setProducts] = useState<CertProduct[]>([])
   const [productsLoading, setProductsLoading] = useState(true)
@@ -430,8 +437,8 @@ export default function NispBatchOverrides() {
       confirm_enrolled: Boolean(values.confirm_enrolled),
       reason: String(values.reason ?? '').trim(),
     }
-    if (nextExam && nextExam !== currentExam) payload.exam_date = nextExam
-    if (nextEnd && nextEnd !== currentEnd) payload.apply_end = nextEnd
+    if (nextExam && timestampChanged(nextExam, currentExam)) payload.exam_date = nextExam
+    if (nextEnd && timestampChanged(nextEnd, currentEnd)) payload.apply_end = nextEnd
     if (nextLocation !== currentLocation) payload.exam_location = nextLocation
     if (values.reopen_registration) payload.reopen_registration = true
     if (!payload.exam_date && !payload.apply_end && payload.exam_location === undefined) {
@@ -452,18 +459,29 @@ export default function NispBatchOverrides() {
     }
   }
 
-  const openAudit = async (batch: NispBatch) => {
-    setAuditTarget(batch)
-    setAuditItems([])
+  const loadAudit = async (batch: NispBatch, page = 1, pageSize = 50) => {
     setAuditLoading(true)
     try {
-      const page = await nispService.batchAudit(batch.id, { page: 1, page_size: 200 })
-      setAuditItems(page.items)
+      const result = await nispService.batchAudit(
+        batch.id,
+        { page, page_size: pageSize },
+      )
+      setAuditItems(result.items)
+      setAuditTotal(result.total)
     } catch (error) {
       message.error(error instanceof Error ? error.message : '加载变更记录失败')
     } finally {
       setAuditLoading(false)
     }
+  }
+
+  const openAudit = (batch: NispBatch) => {
+    setAuditTarget(batch)
+    setAuditItems([])
+    setAuditTotal(0)
+    setAuditPage(1)
+    setAuditPageSize(50)
+    void loadAudit(batch, 1, 50)
   }
 
   const displayContentFields = (
@@ -1057,7 +1075,18 @@ export default function NispBatchOverrides() {
           size='small'
           loading={auditLoading}
           dataSource={auditItems}
-          pagination={false}
+          pagination={{
+            current: auditPage,
+            pageSize: auditPageSize,
+            total: auditTotal,
+            showSizeChanger: true,
+            pageSizeOptions: ['20', '50', '100', '200'],
+            onChange: (page, pageSize) => {
+              setAuditPage(page)
+              setAuditPageSize(pageSize)
+              if (auditTarget) void loadAudit(auditTarget, page, pageSize)
+            },
+          }}
           columns={[
             {
               title: '时间',
