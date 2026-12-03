@@ -8,7 +8,33 @@ export function checkPermissionOneOf(permissions: string[], codes: string[]): bo
   return permissions.includes('*') || codes.some((code) => permissions.includes(code))
 }
 
-export function getAdminLandingPath(role: AdminRole | string | undefined): string {
+const CERT_INFO_ROUTES = [
+  ['h3c', 'h3c:info_review'],
+  ['nisp', 'nisp:info_review'],
+  ['renshe', 'renshe:info_review'],
+  ['sangfor', 'sangfor:info_review'],
+] as const
+const CERT_PAYMENT_ROUTES = [
+  'h3c:payment_review',
+  'nisp:payment_review',
+  'renshe:payment_review',
+  'sangfor:payment_review',
+] as const
+
+export function getAdminLandingPath(
+  role: AdminRole | string | undefined,
+  permissions?: readonly string[],
+): string {
+  if (role === 'super_admin') return '/admin/dashboard'
+  if (role === 'cert_admin' && permissions) {
+    const has = (code: string) => permissions.includes('*') || permissions.includes(code)
+    // 总览页依赖内容权限；只有信息审核权限时直接落到有权限的厂商工作台。
+    if (has('content:list')) return '/admin/certification'
+    const vendor = CERT_INFO_ROUTES.find(([, code]) => has(code))
+    if (vendor) return `/admin/certification/${vendor[0]}`
+    if (CERT_PAYMENT_ROUTES.some(has)) return '/admin/payment-review'
+    return '/admin/certification'
+  }
   if (role === 'quiz_admin') return '/admin/quiz/questions'
   if (role === 'cert_admin') return '/admin/certification'
   if (role === 'course_admin') return '/admin/courses'

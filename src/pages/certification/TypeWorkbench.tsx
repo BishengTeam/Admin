@@ -90,7 +90,11 @@ export default function TypeWorkbench({ type: typeProp }: { type?: string }) {
 
   return (
     <PageContainer title={`${meta.label}认证`}>
-      <Tabs items={tabs} activeKey={tabs.some(tab => tab.key === searchParams.get('tab')) ? searchParams.get('tab')! : tabs[0]?.key} onChange={key => setSearchParams({ tab: key })} />
+      {tabs.length === 0 ? (
+        <Text type='secondary'>当前账号没有该厂商的访问权限</Text>
+      ) : (
+        <Tabs items={tabs} activeKey={tabs.some(tab => tab.key === searchParams.get('tab')) ? searchParams.get('tab')! : tabs[0]?.key} onChange={key => setSearchParams({ tab: key })} />
+      )}
     </PageContainer>
   )
 }

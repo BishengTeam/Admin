@@ -138,6 +138,10 @@ it('nisp payment reviewer can reject a refund with a reason and reauth', async (
   fireEvent.click(await screen.findByRole('button', { name: /驳\s*回/ }))
   const dialog = await screen.findByRole('dialog')
   expect(dialog).toHaveTextContent('驳回退款申请')
+  expect(dialog).toHaveTextContent('报名将退回信息审核补正队列')
+  expect(
+    screen.getByPlaceholderText('该原因将展示给考生'),
+  ).toBeTruthy()
   fireEvent.change(screen.getByRole('textbox', { name: '驳回原因' }), {
     target: { value: '银行流水与订单不一致' },
   })
@@ -148,4 +152,18 @@ it('nisp payment reviewer can reject a refund with a reason and reauth', async (
     '银行流水与订单不一致',
     'reauth-token',
   ))
+})
+
+it('explains why non-review_failed refunds cannot be rejected', async () => {
+  mocks.list.mockResolvedValue({
+    items: [{ ...refund, requestKind: 'batch_cancelled' }],
+    total: 1,
+    page: 1,
+    page_size: 10,
+    status_counts: { requested: 1 },
+  })
+  render(<MemoryRouter><RefundWorkbench vendor='nisp' /></MemoryRouter>)
+  expect(await screen.findByText('不可驳回')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /驳\s*回/ })).toBeNull()
+  expect(screen.getByRole('button', { name: '审批退款' })).toBeTruthy()
 })

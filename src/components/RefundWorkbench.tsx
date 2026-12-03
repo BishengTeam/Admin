@@ -19,6 +19,7 @@ import {
   Table,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
   message,
 } from 'antd'
@@ -456,6 +457,12 @@ export function RefundWorkbench({
             && row.status === 'requested' && row.requestKind === 'review_failed' && (
               <Button size='small' danger onClick={() => setRejecting(row)}>驳回</Button>
             )}
+          {vendor !== 'renshe' && vendor !== 'sangfor' && paymentReview
+            && row.status === 'requested' && row.requestKind !== 'review_failed' && (
+              <Tooltip title='该来源不支持驳回，请按订单异常流程处理'>
+                <Tag color='default' style={{ cursor: 'help', marginInlineEnd: 0 }}>不可驳回</Tag>
+              </Tooltip>
+            )}
           {vendor === 'renshe' && paymentReview && row.status === 'requested' && (
             <Button size='small' danger onClick={() => setRejecting(row)}>驳回</Button>
           )}
@@ -646,13 +653,26 @@ export function RefundWorkbench({
         }}
         destroyOnClose
       >
+        {vendor !== 'renshe' && (
+          <Alert
+            type='info'
+            showIcon
+            style={{ marginBottom: 12 }}
+            message='驳回后不会发起退款，报名将退回信息审核补正队列，考生会获得一次新的补正窗口。'
+          />
+        )}
         <Form form={rejectForm} layout='vertical'>
           <Form.Item
             name='reason'
             label='驳回原因'
             rules={[{ required: true, whitespace: true, message: '请填写驳回原因' }]}
           >
-            <Input.TextArea rows={4} maxLength={vendor === 'renshe' ? 2000 : 500} showCount />
+            <Input.TextArea
+              rows={4}
+              maxLength={vendor === 'renshe' ? 2000 : 200}
+              showCount
+              placeholder='该原因将展示给考生'
+            />
           </Form.Item>
         </Form>
       </Modal>

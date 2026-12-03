@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -6,6 +6,18 @@ const readFile = (path: string) =>
   readFileSync(resolve(process.cwd(), path), 'utf8')
 
 describe('certification product vendors', () => {
+  it('removes dead export tabs and shows an empty workbench state', () => {
+    expect(
+      existsSync('src/pages/certification/components/vendors/h3c/ExportTab.tsx'),
+    ).toBe(false)
+    expect(
+      existsSync('src/pages/certification/components/vendors/renshe/ExportTab.tsx'),
+    ).toBe(false)
+    const workbench = readFile('src/pages/certification/TypeWorkbench.tsx')
+    expect(workbench).toContain('tabs.length === 0')
+    expect(workbench).toContain('当前账号没有该厂商的访问权限')
+  })
+
   it('keeps product management in sync with backend vendor types', () => {
     const registry = readFile('src/pages/certification/components/vendors/type-registry.ts')
     const vendors = readFile('src/pages/certification/components/vendors/vendor-registry.ts')

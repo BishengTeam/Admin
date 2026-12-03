@@ -31,6 +31,7 @@ export default function ChangePasswordPage() {
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
   const admin = useAuthStore((state) => state.admin)
+  const permissions = useAuthStore((state) => state.permissions)
   const mustChangePassword = useAuthStore((state) => state.mustChangePassword)
   const changePassword = useAuthStore((state) => state.changePassword)
 
@@ -100,7 +101,7 @@ export default function ChangePasswordPage() {
               确认修改
             </Button>
             {!mustChangePassword && (
-              <Button onClick={() => navigate(getAdminLandingPath(admin?.role))}>取消</Button>
+              <Button onClick={() => navigate(getAdminLandingPath(admin?.role, permissions))}>取消</Button>
             )}
           </Space>
         </Form.Item>

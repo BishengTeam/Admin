@@ -20,6 +20,21 @@ describe('fixed administrator role navigation', () => {
     expect(getAdminLandingPath('operations_admin')).toBe('/admin/points-mall')
   })
 
+  it('lands cert admins on a workbench they can actually open', () => {
+    expect(getAdminLandingPath('cert_admin', ['h3c:info_review'])).toBe(
+      '/admin/certification/h3c',
+    )
+    expect(getAdminLandingPath('cert_admin', ['nisp:info_review'])).toBe(
+      '/admin/certification/nisp',
+    )
+    expect(
+      getAdminLandingPath('cert_admin', ['content:list', 'h3c:info_review']),
+    ).toBe('/admin/certification')
+    expect(getAdminLandingPath('cert_admin', ['renshe:payment_review'])).toBe(
+      '/admin/payment-review',
+    )
+  })
+
   it('only exposes preset non-super roles to the creation dialog', () => {
     expect(ADMIN_CREATABLE_ROLE_OPTIONS).toEqual([
       { label: '题库管理员', value: 'quiz_admin' },

@@ -1,4 +1,5 @@
-import { Tabs, Typography } from 'antd'
+import { Space, Tabs, Typography } from 'antd'
+import { Link } from 'react-router-dom'
 import { RefundWorkbench } from '@/components/RefundWorkbench'
 import { useAuth } from '@/hooks/useAuth'
 import type { RefundVendor } from '@/services/refundWorkbench'
@@ -17,7 +18,19 @@ export default function PaymentReviewPage() {
     item => isSuper || permissions.includes(`${item.value}:payment_review`),
   )
   if (!allowed.length) {
-    return <Typography.Text type='secondary'>当前账号没有认证流水审核权限。</Typography.Text>
+    const infoVendors = VENDORS.filter(
+      item => isSuper || permissions.includes(`${item.value}:info_review`),
+    )
+    return (
+      <Space direction='vertical'>
+        <Typography.Text type='secondary'>当前账号没有认证流水审核权限。</Typography.Text>
+        {infoVendors.map(item => (
+          <Link key={item.value} to={`/admin/certification/${item.value}`}>
+            前往 {item.label} 信息审核
+          </Link>
+        ))}
+      </Space>
+    )
   }
   return (
     <Tabs

@@ -42,7 +42,11 @@ export default function LoginPage() {
       if (session.session_mode === 'restricted' || session.must_change_password) {
         navigate('/admin/change-password', { replace: true })
       } else {
-        navigate(resolvePostLoginTarget(location.state) ?? getAdminLandingPath(session.admin.role), { replace: true })
+        navigate(
+          resolvePostLoginTarget(location.state)
+            ?? getAdminLandingPath(session.admin.role, session.permissions),
+          { replace: true },
+        )
       }
     } catch (error) {
       const loginError = error as LoginError

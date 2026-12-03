@@ -74,7 +74,8 @@ import LoginLayout from '@/layouts/LoginLayout'
 
 function AdminLandingRedirect() {
   const role = useAuthStore((state) => state.admin?.role)
-  return <Navigate to={getAdminLandingPath(role)} replace />
+  const permissions = useAuthStore((state) => state.permissions)
+  return <Navigate to={getAdminLandingPath(role, permissions)} replace />
 }
 
 function QuizTabRedirect({ path, tab }: { path: 'questions' | 'imports' | 'stats'; tab: string }) {
