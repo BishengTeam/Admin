@@ -13,6 +13,8 @@ import OfflinePaymentAuditTrail from './OfflinePaymentAuditTrail'
 export default function OfflinePaymentSection({ orderId, onChanged, mode = 'order', actionContainer }: { orderId: number; onChanged?: () => void | Promise<void>; mode?: 'order' | 'registration'; actionContainer?: HTMLElement | null }) {
   const { permissions } = useAuth()
   const can = (code: string) => permissions.includes('*') || permissions.includes(code)
+  const hasAnyPaymentReview = permissions.includes('*')
+    || ['h3c', 'nisp', 'renshe', 'sangfor'].some(vendor => permissions.includes(`${vendor}:payment_review`))
   const [payment, setPayment] = useState<OfflinePayment | null>(null)
   const [error, setError] = useState('')
   const generation = useRef(0)
@@ -24,23 +26,26 @@ export default function OfflinePaymentSection({ orderId, onChanged, mode = 'orde
     try { const result = await offlinePaymentService.detail(orderId); if (seq === generation.current) { setPayment(result); setError('') } }
     catch (reason) { if (seq === generation.current) { setPayment(null); setError(reason instanceof Error ? reason.message : '收款信息加载失败') }; throw reason }
   }, [orderId])
-  useEffect(() => { setPayment(null); setAction(null); if (can('offline:view')) void load().catch(() => {}); return () => { generation.current++ } }, [load, permissions])
-  if (!can('offline:view')) return <Typography.Paragraph type='secondary'>线下凭证需要独立查看权限。</Typography.Paragraph>
+  useEffect(() => { setPayment(null); setAction(null); if (hasAnyPaymentReview) void load().catch(() => {}); return () => { generation.current++ } }, [hasAnyPaymentReview, load, permissions])
+  if (!hasAnyPaymentReview) return <Typography.Paragraph type='secondary'>线下凭证需要认证流水审核权限。</Typography.Paragraph>
   if (!payment) return <Space direction='vertical'><Typography.Text type='danger'>{error}</Typography.Text><Button onClick={() => void load().catch(() => {})}>重新加载收款信息</Button></Space>
+  const vendor = payment.business_link?.vendor
+  const canPayment = permissions.includes('*') || Boolean(vendor && permissions.includes(`${vendor}:payment_review`))
+  if (!canPayment) return <Typography.Paragraph type='secondary'>无权查看该订单的线下收款信息。</Typography.Paragraph>
   const download = async (id: number) => {
     try { const material = payment.materials.find(m => m.id === id); if (material) downloadBlob(await offlinePaymentService.content(orderId, id), material.filename) }
     catch (reason) { setError(reason instanceof Error ? reason.message : '凭证获取失败') }
   }
   const financialActions = <Space wrap>
     {payment.order_status === 'pending' && ['under_review', 'exception'].includes(payment.status) && <Space wrap>
-      {can('offline:return') && <Button onClick={() => setAction('return')}>驳回凭证</Button>}
-      {can('offline:confirm') && <><Button onClick={() => setAction('exception')}>标记异常</Button><Button type='primary' onClick={() => setAction('confirm')}>确认到账</Button></>}
+      {canPayment && <Button onClick={() => setAction('return')}>驳回凭证</Button>}
+      {canPayment && <><Button onClick={() => setAction('exception')}>标记异常</Button><Button type='primary' onClick={() => setAction('confirm')}>确认到账</Button></>}
     </Space>}
-    {(['paid', 'completed'].includes(payment.order_status) || (payment.order_status === 'closed' && payment.status === 'exception')) && can('offline:confirm') && <Button onClick={() => setAction('exception')}>记录异常处理说明</Button>}
-    {mode === 'order' && payment.status === 'exception' && ['pending', 'closed'].includes(payment.order_status) && can('offline:refund') && <Button onClick={() => setAction('resolve')}>登记异常转账已实际退回</Button>}
+    {(['paid', 'completed'].includes(payment.order_status) || (payment.order_status === 'closed' && payment.status === 'exception')) && canPayment && <Button onClick={() => setAction('exception')}>记录异常处理说明</Button>}
+    {mode === 'order' && payment.status === 'exception' && ['pending', 'closed'].includes(payment.order_status) && canPayment && <Button onClick={() => setAction('resolve')}>登记异常转账已实际退回</Button>}
     {mode === 'order' && payment.refund_business === 'order' && ['paid', 'completed'].includes(payment.order_status) && <Space>
-      {can('offline:refund') && !payment.generic_refund_approved && <Button onClick={() => setAction('refund-approval')}>审批退款</Button>}
-      {can('offline:refund') && payment.generic_refund_approved && <Button onClick={() => setAction('refund')}>登记线下退款</Button>}
+      {canPayment && !payment.generic_refund_approved && <Button onClick={() => setAction('refund-approval')}>审批退款</Button>}
+      {canPayment && payment.generic_refund_approved && <Button onClick={() => setAction('refund')}>登记线下退款</Button>}
     </Space>}
   </Space>
   const snapshot = payment.account

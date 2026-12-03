@@ -11,7 +11,7 @@ import styles from './OfflineSettingsModal.module.css'
 export default function OfflineSettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [form] = Form.useForm<PaymentSettings>()
   const { admin, permissions } = useAuth()
-  const canRead = admin?.role === 'super_admin' || permissions.includes('*') || permissions.includes('offline:settings')
+  const canRead = admin?.role === 'super_admin' || permissions.includes('*')
   const canEdit = canRead && admin?.role === 'super_admin'
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)

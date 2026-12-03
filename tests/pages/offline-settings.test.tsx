@@ -140,7 +140,7 @@ it('load failure blocks save and offers retry with fresh defaults', async () => 
 })
 
 it('view permission alone never allows editing or saving', async () => {
-  mocks.role = 'cert_admin'; mocks.permissions = ['offline:settings']
+  mocks.role = 'cert_admin'; mocks.permissions = ['*']
   render(<OfflineSettingsModal open onClose={mocks.close} />)
   expect(await screen.findByDisplayValue(settings.account_name)).toBeDisabled()
   expect(screen.queryByRole('button', { name: '保存设置' })).toBeNull()

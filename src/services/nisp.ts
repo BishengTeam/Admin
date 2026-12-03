@@ -150,10 +150,15 @@ export interface NispRefund {
   reason_detail: string | null
   amount_cents: number
   status: string
+  requested_scope?: string
+  decided_scope?: string | null
   requested_by_admin_id: number | null
   requested_at: string
   approved_by_admin_id: number | null
   approved_at: string | null
+  rejected_by_admin_id?: number | null
+  rejected_at?: string | null
+  rejection_reason?: string | null
   out_trade_no?: string | null
   out_refund_no: string | null
   processing_at: string | null
@@ -382,8 +387,16 @@ export const nispService = {
   rejectRegistration(
     id: number,
     data: { reason_code: string; reason_detail: string },
+    reauthToken: string,
   ): Promise<NispRegistration> {
-    return http.post(`/admin/nisp/registrations/${id}/reject`, data)
+    return http.post(`/admin/nisp/registrations/${id}/reject`, data, {
+      headers: { 'X-Reauth-Token': reauthToken },
+    })
+  },
+  rejectRefund(id: number, reason: string, reauthToken: string): Promise<NispRefund> {
+    return http.post(`/admin/nisp/refunds/${id}/reject`, { reason }, {
+      headers: { 'X-Reauth-Token': reauthToken },
+    })
   },
   finalReview(
     id: number,

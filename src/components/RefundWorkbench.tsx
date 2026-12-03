@@ -142,8 +142,8 @@ export function RefundWorkbench({
   const canOpenRegistration = permissions.includes('*')
     || permissions.includes(`${vendor}:info_review`)
   const paymentReview = permissions.includes('*') || permissions.includes(`${vendor}:payment_review`)
-  const canViewOffline = paymentReview || permissions.includes('offline:view')
-  const canRecordRefund = paymentReview || permissions.includes('offline:refund')
+  const canViewOffline = paymentReview
+  const canRecordRefund = paymentReview
   const canOpenBatch = permissions.includes('*') || permissions.includes(`${vendor}:info_review`)
   const statuses = vendor === 'sangfor' ? SANGFOR_STATUS_CONFIG : STATUS_CONFIG
   const renderStatus = (value: string) => statusTag(value, statuses)
@@ -320,19 +320,21 @@ export function RefundWorkbench({
     })
   }
 
-  const rejectRenshe = async () => {
+  const submitRejection = async () => {
     if (!rejecting) return
     const values = await rejectForm.validateFields()
     setProcessingId(rejecting.id)
     try {
       const token = await ensureReauthenticated()
       if (!token) throw new Error('请重新验证管理员密码')
-      const updated = await rensheService.decideRefund(rejecting.id, {
-        decision: 'rejected',
-        reason: values.reason.trim(),
-      }, token)
-      message.success('退款申请已驳回')
-      setSelectedRecord(refundWorkbenchService.normalize('renshe', updated))
+      const reason = values.reason.trim()
+      const updated = vendor === 'renshe'
+        ? await rensheService.decideRefund(rejecting.id, { decision: 'rejected', reason }, token)
+        : vendor === 'h3c'
+          ? await h3cService.rejectRefund(rejecting.id, reason, token)
+          : await nispService.rejectRefund(rejecting.id, reason, token)
+      message.success(vendor === 'renshe' ? '退款申请已驳回' : '退款已驳回，报名已退回信息审核补正队列')
+      setSelectedRecord(refundWorkbenchService.normalize(vendor, updated))
       setRejecting(null)
       rejectForm.resetFields()
       refreshAfterChange()
@@ -354,7 +356,7 @@ export function RefundWorkbench({
       return <Button onClick={() => setSangforOrderId(row.orderId)}>{label}</Button>
     }
     if (row.paymentChannel === 'bank_transfer' && row.status === 'approved') {
-      if (!paymentReview && !permissions.includes('offline:refund')) return null
+      if (!paymentReview) return null
       return <Button onClick={async () => { try { setOfflineRefund({ payment: await offlinePaymentService.detail(row.orderId), row }) } catch (error) { uncertain(error) } }}>登记线下退款</Button>
     }
     if (vendor === 'h3c' && paymentReview && ['requested', 'failed'].includes(row.status)) {
@@ -450,6 +452,10 @@ export function RefundWorkbench({
         <Space size={4}>
           <Button size='small' onClick={() => openDetail(row)}>详情</Button>
           {primaryAction(row)}
+          {vendor !== 'renshe' && vendor !== 'sangfor' && paymentReview
+            && row.status === 'requested' && row.requestKind === 'review_failed' && (
+              <Button size='small' danger onClick={() => setRejecting(row)}>驳回</Button>
+            )}
           {vendor === 'renshe' && paymentReview && row.status === 'requested' && (
             <Button size='small' danger onClick={() => setRejecting(row)}>驳回</Button>
           )}
@@ -633,7 +639,7 @@ export function RefundWorkbench({
         open={Boolean(rejecting)}
         okText='确认驳回'
         okButtonProps={{ danger: true, loading: processingId === rejecting?.id }}
-        onOk={() => void rejectRenshe()}
+        onOk={() => void submitRejection()}
         onCancel={() => {
           setRejecting(null)
           rejectForm.resetFields()
@@ -646,7 +652,7 @@ export function RefundWorkbench({
             label='驳回原因'
             rules={[{ required: true, whitespace: true, message: '请填写驳回原因' }]}
           >
-            <Input.TextArea rows={4} maxLength={2000} showCount />
+            <Input.TextArea rows={4} maxLength={vendor === 'renshe' ? 2000 : 500} showCount />
           </Form.Item>
         </Form>
       </Modal>

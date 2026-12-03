@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   batchOptions: vi.fn(),
   confirmNisp: vi.fn(),
+  rejectNisp: vi.fn(),
+  rejectH3c: vi.fn(),
   decideRenshe: vi.fn(),
 }))
 
@@ -31,13 +33,13 @@ vi.mock('@/services/offlinePayment', () => ({
   CHANNEL_LABELS: { bank_transfer: '银行转账', wechat: '微信支付', unknown: '未知' },
 }))
 vi.mock('@/services/nisp', () => ({
-  nispService: { confirmRefund: mocks.confirmNisp },
+  nispService: { confirmRefund: mocks.confirmNisp, rejectRefund: mocks.rejectNisp },
 }))
 vi.mock('@/services/renshe', () => ({
   rensheService: { decideRefund: mocks.decideRenshe },
 }))
 vi.mock('@/services/h3c', () => ({
-  h3cService: { confirmRefund: vi.fn() },
+  h3cService: { confirmRefund: vi.fn(), rejectRefund: mocks.rejectH3c },
 }))
 
 const refund = {
@@ -77,6 +79,8 @@ beforeEach(() => {
   })
   mocks.batchOptions.mockReset().mockResolvedValue([])
   mocks.confirmNisp.mockReset().mockResolvedValue({ ...refund, status: 'approved' })
+  mocks.rejectNisp.mockReset().mockResolvedValue({ ...refund, status: 'rejected' })
+  mocks.rejectH3c.mockReset().mockResolvedValue({ ...refund, status: 'rejected' })
   mocks.decideRenshe.mockReset().mockResolvedValue({ ...refund, status: 'approved' })
   vi.spyOn(message, 'success').mockImplementation(() => (() => {}) as ReturnType<typeof message.success>)
   vi.spyOn(message, 'warning').mockImplementation(() => (() => {}) as ReturnType<typeof message.warning>)
@@ -127,4 +131,21 @@ it('hides renshe approval actions without payment review grant', async () => {
   await waitFor(() => expect(mocks.list).toHaveBeenCalled())
   expect(screen.queryByRole('button', { name: /批\s*准/ })).toBeNull()
   expect(screen.queryByRole('button', { name: /驳\s*回/ })).toBeNull()
+})
+
+it('nisp payment reviewer can reject a refund with a reason and reauth', async () => {
+  render(<MemoryRouter><RefundWorkbench vendor='nisp' /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: /驳\s*回/ }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveTextContent('驳回退款申请')
+  fireEvent.change(screen.getByRole('textbox', { name: '驳回原因' }), {
+    target: { value: '银行流水与订单不一致' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: '确认驳回' }))
+  await waitFor(() => expect(mocks.reauth).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(mocks.rejectNisp).toHaveBeenCalledWith(
+    11,
+    '银行流水与订单不一致',
+    'reauth-token',
+  ))
 })

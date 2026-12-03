@@ -180,10 +180,16 @@ export default function RegistrationReviewDrawer({
     refundLock.current = true
     setSubmitting(true)
     try {
-      const result = await h3cService.rejectRegistration(current.id, {
-        reason_code: 'review_rejected',
-        reason_detail: reason,
-      })
+      const token = await ensureReauthenticated()
+      if (!token) throw new Error('请重新验证管理员密码')
+      const result = await h3cService.rejectRegistration(
+        current.id,
+        {
+          reason_code: 'review_rejected',
+          reason_detail: reason,
+        },
+        token,
+      )
       message.success('已拒绝并生成退款申请，请等待流水审核')
       setRefundOpen(false)
       refundForm.resetFields()

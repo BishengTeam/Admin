@@ -39,7 +39,7 @@ it.each(['', '   '])('shows and focuses inline error before reauthentication for
   await waitFor(() => expect(input).toHaveFocus())
   expect(mocks.reauth).not.toHaveBeenCalled(); expect(mocks.refund).not.toHaveBeenCalled()
 })
-it('keeps reason after a failed reject and submits trimmed content without reauthentication', async () => {
+it('keeps reason after a failed reject and submits trimmed content with reauthentication', async () => {
   mocks.refund.mockRejectedValueOnce(new Error('退款接口失败')).mockResolvedValue({ ...registration, status: 'refund_processing' })
   await open()
   const input = screen.getByRole('textbox', { name: '拒绝及退款原因' })
@@ -50,6 +50,10 @@ it('keeps reason after a failed reject and submits trimmed content without reaut
   expect(input).toHaveValue('  材料不符  ')
   fireEvent.click(submit)
   await waitFor(() => expect(mocks.refund).toHaveBeenCalledTimes(2))
-  expect(mocks.refund).toHaveBeenLastCalledWith(7, { reason_code: 'review_rejected', reason_detail: '材料不符' })
-  expect(mocks.reauth).not.toHaveBeenCalled()
+  expect(mocks.reauth).toHaveBeenCalledTimes(2)
+  expect(mocks.refund).toHaveBeenLastCalledWith(
+    7,
+    { reason_code: 'review_rejected', reason_detail: '材料不符' },
+    'reauth',
+  )
 })

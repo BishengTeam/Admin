@@ -156,7 +156,7 @@ it('retries a failed detail request instead of ignoring the click', async () => 
   expect(await screen.findByText('VENDOR-123')).toBeTruthy()
 })
 
-it('does not activate the refund tab from a deep link without offline:view', async () => {
+it('does not activate the refund tab from a deep link without payment review', async () => {
   mocks.permissions = ['sangfor:info_review']
   render(<MemoryRouter initialEntries={['/batches/5?tab=refunds']}><Routes><Route path='/batches/:batchId' element={<BatchWorkbench />} /></Routes></MemoryRouter>)
 

@@ -11,6 +11,7 @@ const payment = {
   order_id: 12, order_status: 'pending', amount_cents: 10000, current_version: 1, status: 'under_review', status_label: '待核账', out_trade_no: 'OF-12',
   account: { account_name: '测试收款公司', bank_name: '测试银行', account_number: '6222000011112222' },
   deadline: null, message: null, materials: [], entries: [], audits: [], submissions: [],
+  business_link: { vendor: 'h3c', registration_id: 3, batch_id: 2 },
 }
 describe('offline payment evidence permissions', () => {
   beforeEach(() => {
@@ -20,25 +21,25 @@ describe('offline payment evidence permissions', () => {
   afterEach(cleanup)
   it('order-list permission does not fetch or expose financial evidence', () => {
     render(<OfflinePaymentSection orderId={12} />)
-    expect(screen.getByText('线下凭证需要独立查看权限。')).toBeTruthy()
+    expect(screen.getByText('线下凭证需要认证流水审核权限。')).toBeTruthy()
     expect(state.detail).not.toHaveBeenCalled()
     expect(screen.queryByText('确认到账')).toBeNull()
   })
-  it('view-only finance access can inspect the snapshot but cannot confirm or return funds', async () => {
-    state.permissions = ['offline:view']
+  it('info-only access cannot load certification finance evidence', () => {
+    state.permissions = ['h3c:info_review']
     render(<OfflinePaymentSection orderId={12} />)
-    expect(await screen.findByText('测试收款公司')).toBeTruthy()
+    expect(screen.getByText('线下凭证需要认证流水审核权限。')).toBeTruthy()
+    expect(state.detail).not.toHaveBeenCalled()
     expect(screen.queryByText('确认到账')).toBeNull()
-    expect(screen.queryByText('驳回补交')).toBeNull()
   })
   it('the finance confirmation action is distinct from certification approval', async () => {
-    state.permissions = ['offline:view', 'offline:confirm']
+    state.permissions = ['h3c:payment_review']
     render(<OfflinePaymentSection orderId={12} />)
     expect(await screen.findByText('确认到账')).toBeTruthy()
     expect(screen.queryByText('审核通过')).toBeNull()
   })
   it('returned evidence waits for a new submission without offering confirmation', async () => {
-    state.permissions = ['offline:view', 'offline:confirm', 'offline:return']
+    state.permissions = ['h3c:payment_review']
     state.detail.mockResolvedValue({ ...payment, status: 'returned', status_label: '待补交' })
     render(<OfflinePaymentSection orderId={12} />)
     expect(await screen.findByText('等待用户补交新版本')).toBeTruthy()
@@ -66,7 +67,7 @@ describe('offline payment evidence permissions', () => {
     host.remove()
   })
   it('separates the current exception message from old operations that have no reason snapshot', async () => {
-    state.permissions = ['offline:view']
+    state.permissions = ['h3c:payment_review']
     state.detail.mockResolvedValue({ ...payment, status: 'exception', status_label: '异常待处理', message: '当前资金仍需银行核实',
       audits: [{ action: 'admin.confirm', actor_id: 1, created_at: '2026-10-29T00:00:00Z', summary: { version: 1, result: 'exception', amount_cents: 9000, note: '历史备注' } }] })
     render(<OfflinePaymentSection orderId={12} />)

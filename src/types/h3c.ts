@@ -182,9 +182,14 @@ export interface H3cRefund {
   reason_detail: string | null
   amount_cents: number
   status: string
+  requested_scope?: string
+  decided_scope?: string | null
   requested_at: string
   approved_by_admin_id: number | null
   approved_at: string | null
+  rejected_by_admin_id?: number | null
+  rejected_at?: string | null
+  rejection_reason?: string | null
   out_refund_no: string | null
   processing_at: string | null
   succeeded_at: string | null

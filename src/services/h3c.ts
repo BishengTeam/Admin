@@ -87,8 +87,20 @@ export const h3cService = {
   rejectRegistration(
     id: number,
     data: { reason_code: string; reason_detail: string },
+    reauthToken: string,
   ): Promise<H3cRegistration> {
-    return http.post(`/admin/cert-products/h3c/registrations/${id}/reject`, data)
+    return http.post(
+      `/admin/cert-products/h3c/registrations/${id}/reject`,
+      data,
+      reauthHeaders(reauthToken),
+    )
+  },
+  rejectRefund(id: number, reason: string, reauthToken: string): Promise<H3cRefund> {
+    return http.post(
+      `/admin/cert-products/h3c/refunds/${id}/reject`,
+      { reason },
+      reauthHeaders(reauthToken),
+    )
   },
   finalReview(
     id: number,

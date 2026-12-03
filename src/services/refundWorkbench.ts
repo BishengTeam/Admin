@@ -72,6 +72,7 @@ function fromH3c(row: H3cRefund): RefundWorkbenchRecord {
     batchId: row.batch_id ?? null,
     batchName: row.batch_name ?? null,
     productLabel: row.product_label ?? null,
+    rejectionReason: row.rejection_reason ?? null,
   }
 }
 
@@ -99,6 +100,7 @@ function fromNisp(row: NispRefund): RefundWorkbenchRecord {
     batchId: row.batch_id ?? null,
     batchName: row.batch_name ?? null,
     productLabel: row.product_label ?? null,
+    rejectionReason: row.rejection_reason ?? null,
   }
 }
 

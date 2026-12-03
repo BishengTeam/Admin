@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import OfflinePaymentSection from '@/pages/orders/components/OfflinePaymentSection'
 
-const mocks = vi.hoisted(() => ({ permissions: ['offline:view'], detail: vi.fn(), content: vi.fn() }))
+const mocks = vi.hoisted(() => ({ permissions: ['h3c:payment_review', 'nisp:payment_review', 'renshe:payment_review', 'sangfor:payment_review'], detail: vi.fn(), content: vi.fn() }))
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ permissions: mocks.permissions }) }))
 vi.mock('@/pages/orders/components/OfflineDecisionModal', () => ({ default: () => null }))
 vi.mock('@/services/offlinePayment', async importOriginal => ({
@@ -21,6 +21,7 @@ const payment = {
     { id: 12, filename: pdfName, size_bytes: 2048, content_type: 'application/pdf' },
   ],
   submissions: [{ version: 2, created_at: '2026-10-28T00:00:00Z', transfer_time: '2026-10-28T00:00:00Z', payer: '测试付款人', amount_cents: 111100, status: 'under_review', bank_reference: '', note: '', reason: null, material_ids: [11, 12] }],
+  business_link: { vendor: 'h3c', registration_id: 9, batch_id: 3 },
 }
 
 let visible: Array<(entries: { isIntersecting: boolean }[]) => void>
@@ -30,7 +31,8 @@ let revokeUrl: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   visible = []; downloadedNames = []
-  mocks.permissions = ['offline:view']; mocks.detail.mockReset(); mocks.content.mockReset()
+  mocks.permissions = ['h3c:payment_review', 'nisp:payment_review', 'renshe:payment_review', 'sangfor:payment_review']
+  mocks.detail.mockReset(); mocks.content.mockReset()
   mocks.detail.mockResolvedValue(payment)
   mocks.content.mockImplementation(async (_order: number, id: number) => new Blob(['test evidence'], { type: id === 12 ? 'application/pdf' : 'image/jpeg' }))
   Object.defineProperty(window, 'matchMedia', { writable: true, value: vi.fn(() => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() })) })
@@ -115,7 +117,7 @@ describe('shared certification reconciliation proof cards', () => {
   it('does not load thumbnails or financial evidence without the independent view permission', () => {
     mocks.permissions = ['h3c:review']
     render(<OfflinePaymentSection orderId={34} mode='registration' />)
-    expect(screen.getByText('线下凭证需要独立查看权限。')).toBeTruthy()
+    expect(screen.getByText('线下凭证需要认证流水审核权限。')).toBeTruthy()
     expect(mocks.detail).not.toHaveBeenCalled()
     expect(mocks.content).not.toHaveBeenCalled()
     expect(visible).toHaveLength(0)
