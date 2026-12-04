@@ -33,3 +33,13 @@ it('shows an explicit empty state without payment grants', () => {
     '/admin/certification/renshe',
   )
 })
+
+it('honors the vendor query parameter from the certification fallback', () => {
+  mocks.permissions = ['h3c:payment_review', 'nisp:payment_review']
+  render(
+    <MemoryRouter initialEntries={['/payment-review?vendor=nisp']}>
+      <PaymentReviewPage />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText('refund-workbench:nisp')).toBeTruthy()
+})

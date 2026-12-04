@@ -1,9 +1,18 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const readFile = (path: string) =>
   readFileSync(resolve(process.cwd(), path), 'utf8')
+
+function walk(dir: string): string[] {
+  return readdirSync(resolve(process.cwd(), dir), { withFileTypes: true }).flatMap(
+    entry => {
+      const path = `${dir}/${entry.name}`
+      return entry.isDirectory() ? walk(path) : /\.(ts|tsx)$/.test(entry.name) ? [path] : []
+    },
+  )
+}
 
 describe('certification product vendors', () => {
   it('removes dead export tabs and shows an empty workbench state', () => {
@@ -16,6 +25,12 @@ describe('certification product vendors', () => {
     const workbench = readFile('src/pages/certification/TypeWorkbench.tsx')
     expect(workbench).toContain('tabs.length === 0')
     expect(workbench).toContain('当前账号没有该厂商的访问权限')
+  })
+
+  it('contains no legacy renshe:export permission key', () => {
+    expect(
+      walk('src').some(path => readFile(path).includes('renshe:export')),
+    ).toBe(false)
   })
 
   it('keeps product management in sync with backend vendor types', () => {

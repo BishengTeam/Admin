@@ -88,6 +88,16 @@ export default function TypeWorkbench({ type: typeProp }: { type?: string }) {
 
   if (!meta) return <Navigate to='/admin/certification' replace />
 
+  const paymentOnly = Boolean(
+    type
+    && permissions.includes(`${type}:payment_review`)
+    && !permissions.includes(`${type}:info_review`)
+    && !permissions.includes('*'),
+  )
+  if (tabs.length === 0 && paymentOnly) {
+    return <Navigate to={`/admin/payment-review?vendor=${type}`} replace />
+  }
+
   return (
     <PageContainer title={`${meta.label}认证`}>
       {tabs.length === 0 ? (

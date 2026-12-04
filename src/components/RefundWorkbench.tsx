@@ -653,7 +653,14 @@ export function RefundWorkbench({
         }}
         destroyOnClose
       >
-        {vendor !== 'renshe' && (
+        {vendor === 'renshe' ? (
+          <Alert
+            type='info'
+            showIcon
+            style={{ marginBottom: 12 }}
+            message='驳回后报名立即解冻并恢复原审核状态，不发起退款；原因会展示给考生。'
+          />
+        ) : (
           <Alert
             type='info'
             showIcon
