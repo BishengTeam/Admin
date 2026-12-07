@@ -40,6 +40,7 @@ import {
   KeyOutlined,
   LockOutlined,
   PlayCircleOutlined,
+  SwapOutlined,
 } from '@ant-design/icons'
 import { useAppStore } from '@/stores/appStore'
 import { useAuthStore } from '@/stores/authStore'
@@ -90,6 +91,7 @@ const iconMap: Record<string, ReactNode> = {
   FilePdfOutlined: <FilePdfOutlined />,
   KeyOutlined: <KeyOutlined />,
   PlayCircleOutlined: <PlayCircleOutlined />,
+  SwapOutlined: <SwapOutlined />,
 }
 
 export function hasRouteAccess(

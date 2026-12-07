@@ -52,6 +52,7 @@ const H3cBatchExportWorkbench = lazy(() => import('@/pages/certification/compone
 const NispBatchWorkbench = lazy(() => import('@/pages/certification/components/vendors/nisp/BatchWorkbench'))
 const RensheBatchWorkbench = lazy(() => import('@/pages/certification/components/vendors/renshe/BatchWorkbench'))
 const SangforBatchWorkbench = lazy(() => import('@/pages/certification/components/vendors/sangfor/BatchWorkbench'))
+const CertExchange = lazy(() => import('@/pages/certExchange'))
 const PaymentReview = lazy(() => import('@/pages/payment-review'))
 const JobManagement = lazy(() => import('@/pages/operations/jobs'))
 const TrainingManagement = lazy(() => import('@/pages/operations/training'))
@@ -235,6 +236,15 @@ export const adminRoutes: AppRoute[] = [
         path: 'sangfor/batches/:batchId',
         element: <SangforBatchWorkbench />,
         meta: { title: '深信服批次工作台', icon: 'SafetyCertificateOutlined', permissions: ['sangfor:info_review', 'sangfor:payment_review'], hidden: true, activeMenuKey: 'certification/sangfor' },
+      },
+      {
+        path: 'cert-exchange',
+        element: <CertExchange />,
+        meta: {
+          title: '换证中心',
+          icon: 'SwapOutlined',
+          permissions: ['sangfor:info_review', 'sangfor:payment_review'],
+        },
       },
     ],
   },

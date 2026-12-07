@@ -18,6 +18,8 @@ interface ImageUploadProps {
   crop?: CoverCropConfig
   /** 悬浮提示：说明该图片在小程序端的显示尺寸与上传格式要求 */
   hint?: string
+  /** 上传接口；默认管理端通用上传，换证二维码等场景可指向业务自己的上传口 */
+  endpoint?: string
 }
 
 export function ImageUpload({
@@ -30,6 +32,7 @@ export function ImageUpload({
   purpose = 'generic',
   hint,
   crop,
+  endpoint = '/admin/upload',
 }: ImageUploadProps) {
   const [loading, setLoading] = useState(false)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
@@ -87,7 +90,7 @@ export function ImageUpload({
           } finally { bitmap.close() }
         }
         formData.append('file', uploadFile)
-        const res = await http.post<{ url: string }>('/admin/upload', formData, {
+        const res = await http.post<{ url: string }>(endpoint, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         })
         onSuccess({ url: res.url })
@@ -123,7 +126,7 @@ export function ImageUpload({
       } else {
         const formData = new FormData()
         formData.append('file', croppedFile)
-        const res = await http.post<{ url: string }>('/admin/upload', formData, {
+        const res = await http.post<{ url: string }>(endpoint, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         })
         onChange?.(res.url)
