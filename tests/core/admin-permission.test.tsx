@@ -136,6 +136,7 @@ describe('fixed administrator role navigation', () => {
       'certification/renshe',
       'certification/nisp',
       'certification/sangfor',
+      'certification/cert-exchange',
     ])
 
     const certAdminPermissions = [
@@ -162,6 +163,7 @@ describe('fixed administrator role navigation', () => {
       'certification/renshe',
       'certification/nisp',
       'certification/sangfor',
+      'certification/cert-exchange',
     ])
 
     const quizMenu = buildMenuItems(adminRoutes, ['quiz:list'], true, 'quiz_admin') as Array<{ key: string }>
