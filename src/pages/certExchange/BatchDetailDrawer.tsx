@@ -28,6 +28,13 @@ export function BatchDetailDrawer({ batch, onClose, onChanged }: {
 }) {
   const open = Boolean(batch)
   const [tab, setTab] = useState('roster')
+  // 导入/新增查询后要让列表 tab 自己重拉一次：只刷新批次统计不会改变 batch.id，
+  // 子组件 useEffect 不会重跑，表格会停在导入前的空结果。
+  const [refreshKey, setRefreshKey] = useState(0)
+  const refreshAll = () => {
+    setRefreshKey((value) => value + 1)
+    onChanged()
+  }
 
   return (
     <Drawer
@@ -42,9 +49,9 @@ export function BatchDetailDrawer({ batch, onClose, onChanged }: {
           activeKey={tab}
           onChange={setTab}
           items={[
-            { key: 'roster', label: `成绩名单（${batch.candidate_count}）`, children: <RosterTab batch={batch} /> },
-            { key: 'import', label: '导入成绩表', children: <ImportTab batch={batch} onImported={onChanged} /> },
-            { key: 'queries', label: `查询记录（${batch.query_count}）`, children: <QueriesTab batch={batch} /> },
+            { key: 'roster', label: `成绩名单（${batch.candidate_count}）`, children: <RosterTab batch={batch} refreshKey={refreshKey} /> },
+            { key: 'import', label: '导入成绩表', children: <ImportTab batch={batch} onImported={refreshAll} /> },
+            { key: 'queries', label: `查询记录（${batch.query_count}）`, children: <QueriesTab batch={batch} refreshKey={refreshKey} /> },
           ]}
         />
       )}
@@ -52,7 +59,7 @@ export function BatchDetailDrawer({ batch, onClose, onChanged }: {
   )
 }
 
-function RosterTab({ batch }: { batch: CertExchangeBatch }) {
+function RosterTab({ batch, refreshKey }: { batch: CertExchangeBatch; refreshKey: number }) {
   const [keyword, setKeyword] = useState('')
   const [searchText, setSearchText] = useState('')
   const [page, setPage] = useState(1)
@@ -73,7 +80,7 @@ function RosterTab({ batch }: { batch: CertExchangeBatch }) {
       .finally(() => setLoading(false))
   }, [batch.id, page, searchText])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, refreshKey])
 
   const columns: ColumnsType<CertExchangeCandidate> = [
     { title: '竞赛分数', dataIndex: 'score', width: 100, sorter: (a, b) => a.score - b.score },
@@ -247,7 +254,7 @@ function ImportTab({ batch, onImported }: { batch: CertExchangeBatch; onImported
   )
 }
 
-function QueriesTab({ batch }: { batch: CertExchangeBatch }) {
+function QueriesTab({ batch, refreshKey }: { batch: CertExchangeBatch; refreshKey: number }) {
   const [page, setPage] = useState(1)
   const [rows, setRows] = useState<CertExchangeQueryLog[]>([])
   const [total, setTotal] = useState(0)
@@ -260,7 +267,7 @@ function QueriesTab({ batch }: { batch: CertExchangeBatch }) {
       .then((data) => { setRows(data.items); setTotal(data.total) })
       .catch((error) => message.error(error instanceof Error ? error.message : '查询记录加载失败'))
       .finally(() => setLoading(false))
-  }, [batch.id, page])
+  }, [batch.id, page, refreshKey])
 
   const columns: ColumnsType<CertExchangeQueryLog> = [
     { title: '时间', dataIndex: 'created_at', width: 180, render: (value: string) => formatDate(value) },
