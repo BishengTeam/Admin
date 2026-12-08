@@ -345,6 +345,16 @@ export default function UserList() {
     return reviewSummary?.latest_pending.find(item => item.user_id !== currentId) ?? null
   }, [reviewSummary, selectedUser?.id])
 
+  // 待审队列为空提示只服务于「待审」相关 tab；已通过/已驳回是另一个列表，
+  // 在那里显示「暂无待审核用户」与当前表格无关，纯属误导。
+  const showPendingEmptyAlert = useMemo(
+    () => reviewQuickFilter !== 'approved'
+      && reviewQuickFilter !== 'rejected'
+      && (reviewSummary?.identity_pending_count ?? 0) === 0
+      && (reviewSummary?.student_pending_count ?? 0) === 0,
+    [reviewQuickFilter, reviewSummary],
+  )
+
   const openNextPending = useCallback(() => {
     if (!nextPending) {
       message.info('暂无待审核用户')
@@ -429,8 +439,7 @@ export default function UserList() {
             { value: 'rejected', label: '已驳回' },
           ]}
         />
-        {(reviewSummary?.identity_pending_count ?? 0) === 0
-          && (reviewSummary?.student_pending_count ?? 0) === 0 && (
+        {showPendingEmptyAlert && (
           <Alert type='success' showIcon message='暂无待审核用户' />
         )}
       </Space>

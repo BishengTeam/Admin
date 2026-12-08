@@ -68,5 +68,24 @@ describe('user review summary', () => {
     render(<UserList />)
 
     expect(await screen.findAllByText('暂无待审核用户')).not.toHaveLength(0)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  it('hides the pending empty alert on the approved and rejected tabs', async () => {
+    vi.mocked(userService.reviewSummary).mockResolvedValue({
+      identity_pending_count: 0,
+      student_pending_count: 0,
+      latest_pending: [],
+    })
+    render(<UserList />)
+
+    // 「全部」tab 下这条提示仍然表示待审队列为空
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('已通过'))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+
+    fireEvent.click(screen.getByText('已驳回'))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 })
