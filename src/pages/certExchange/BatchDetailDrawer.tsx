@@ -31,7 +31,7 @@ export function BatchDetailDrawer({ batch, onClose, onChanged }: {
 
   return (
     <Drawer
-      title={batch ? `换证中心 · ${batch.title}` : '换证中心'}
+      title={batch ? `证书置换中心 · ${batch.title}` : '证书置换中心'}
       open={open}
       onClose={onClose}
       width={1080}
@@ -95,7 +95,7 @@ function RosterTab({ batch }: { batch: CertExchangeBatch }) {
     setExporting(true)
     try {
       const blob = await certExchangeService.exportBatch(batch.id)
-      downloadBlob(blob, `换证名单_${batch.id}.xlsx`)
+      downloadBlob(blob, `证书置换名单_${batch.id}.xlsx`)
     } catch (error) {
       message.error(error instanceof Error ? error.message : '导出失败')
     } finally {

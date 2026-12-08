@@ -3,27 +3,45 @@ import { adminRoutes } from '@/routes'
 import { buildMenuItems, findActiveRoute } from '@/layouts/AdminLayout'
 
 describe('cert exchange workbench', () => {
-  it('sits under the certification menu and needs a sangfor review permission', () => {
-    const route = findActiveRoute('certification/cert-exchange', adminRoutes)
+  it('sits under content operations with a dedicated permission', () => {
+    const route = findActiveRoute('operations/cert-exchange', adminRoutes)
 
-    expect(route?.meta?.title).toBe('换证中心')
-    expect(route?.meta?.permissions).toEqual(['sangfor:info_review', 'sangfor:payment_review'])
+    expect(route?.meta?.title).toBe('证书置换中心')
+    expect(route?.meta?.permissions).toEqual([
+      'cert_exchange:read',
+      'cert_exchange:write',
+      'sangfor:info_review',
+      'sangfor:payment_review',
+    ])
   })
 
-  it('is reachable for a sangfor reviewer but hidden from unrelated roles', () => {
-    const sangforMenu = buildMenuItems(
-      adminRoutes,
-      ['sangfor:info_review'],
-      true,
-      'cert_admin',
-    ) as Array<{ key: string; children?: Array<{ key: string }> }>
-    const quizMenu = buildMenuItems(adminRoutes, ['quiz:list'], true, 'quiz_admin') as Array<{
-      key: string
-      children?: Array<{ key: string }>
-    }>
+  it('keeps the old certification URL as a hidden redirect', () => {
+    const legacy = findActiveRoute('certification/cert-exchange', adminRoutes)
 
-    const certificationKeys = sangforMenu.find((item) => item.key === 'certification')?.children?.map((item) => item.key)
-    expect(certificationKeys).toContain('certification/cert-exchange')
-    expect(quizMenu.map((item) => item.key)).not.toContain('certification')
+    expect(legacy?.meta?.hidden).toBe(true)
+    expect(legacy?.meta?.title).toBe('证书置换中心')
+    expect(legacy?.element).toBeTruthy()
+  })
+
+  it('is reachable for cert exchange managers and legacy sangfor reviewers', () => {
+    const contentKeys = (permissions: string[]) => {
+      const menu = buildMenuItems(adminRoutes, permissions, true, 'operations_admin') as Array<{
+        key: string
+        children?: Array<{ key: string }>
+      }>
+      return menu
+        .find((item) => item.key === 'content-operations')
+        ?.children?.map((item) => item.key)
+    }
+
+    expect(contentKeys(['cert_exchange:read'])).toContain('operations/cert-exchange')
+    expect(contentKeys(['sangfor:info_review'])).toContain('operations/cert-exchange')
+    expect(contentKeys(['activity:list'])).not.toContain('operations/cert-exchange')
+  })
+
+  it('is hidden from unrelated roles', () => {
+    const quizMenu = buildMenuItems(adminRoutes, ['quiz:list'], true, 'quiz_admin') as Array<{ key: string }>
+
+    expect(quizMenu.map((item) => item.key)).not.toContain('content-operations')
   })
 })

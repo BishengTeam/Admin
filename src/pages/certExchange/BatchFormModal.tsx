@@ -4,6 +4,7 @@ import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import { ImageUpload } from '@/components/ImageUpload'
 import { certExchangeService, type CertExchangeBatch, type CertExchangeBatchInput } from '@/services/certExchange'
+import { certProductService } from '@/services/certProduct'
 import { requiredRule, requiredSelectRule } from '@/utils/validator'
 
 const { RangePicker } = DatePicker
@@ -22,6 +23,7 @@ const DIRECTIONS = [
 
 type FormValues = {
   title: string
+  cert_product_id?: number
   direction_code: string
   pass_score: number
   fee_yuan: number
@@ -57,7 +59,23 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
 }) {
   const [form] = Form.useForm<FormValues>()
   const [saving, setSaving] = useState(false)
+  const [products, setProducts] = useState<Array<{ value: number; label: string; code: string }>>([])
   const bankEnabled = Form.useWatch('bank_enabled', form)
+
+  useEffect(() => {
+    certProductService
+      .list({ page: 1, page_size: 100 })
+      .then((res) => setProducts(
+        res.items
+          .filter((product) => product.is_active)
+          .map((product) => ({
+            value: product.id,
+            label: `${product.chinese_name}（${product.code}）`,
+            code: product.code,
+          })),
+      ))
+      .catch(() => setProducts([]))
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -68,6 +86,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
     const account = (batch as CertExchangeBatch & { bank_account?: Record<string, string> | null }).bank_account ?? null
     form.setFieldsValue({
       title: batch.title,
+      cert_product_id: batch.cert_product_id ?? undefined,
       direction_code: batch.direction_code,
       pass_score: batch.pass_score,
       fee_yuan: batch.fee_cents / 100,
@@ -90,6 +109,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
     const values = await form.validateFields()
     const payload: CertExchangeBatchInput = {
       title: values.title.trim(),
+      cert_product_id: values.cert_product_id ?? null,
       direction_code: values.direction_code,
       pass_score: values.pass_score,
       fee_cents: Math.round(Number(values.fee_yuan || 0) * 100),
@@ -140,6 +160,26 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
       <Form form={form} layout="vertical" initialValues={EMPTY}>
         <Form.Item name="title" label="批次名称" rules={[requiredRule('批次名称')]}>
           <Input maxLength={128} placeholder="如：2026 全国 AI 安全竞赛 · 成都工业职业技术学院" />
+        </Form.Item>
+        <Form.Item
+          name="cert_product_id"
+          label="绑定认证产品"
+          tooltip="决定该批次订单归属厂商：收款确认与退款由对应厂商的资金审核权限处理；留空按深信服（SCSA-T）处理"
+        >
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="选择认证产品（可选）"
+            options={products}
+            onChange={(value?: number) => {
+              const product = products.find((item) => item.value === value)
+              // 深信服方向与产品编码同名时顺带同步「报考方向」，其他产品保持手动选择
+              if (product && DIRECTIONS.some((item) => item.value === product.code)) {
+                form.setFieldsValue({ direction_code: product.code })
+              }
+            }}
+          />
         </Form.Item>
         <Form.Item name="direction_code" label="报考方向" rules={[requiredSelectRule('报考方向')]}>
           <Select options={DIRECTIONS} showSearch optionFilterProp="label" />

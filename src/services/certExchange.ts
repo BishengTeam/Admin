@@ -13,6 +13,10 @@ export interface CertExchangeBatch {
   id: number
   title: string
   direction_code: string
+  /** 绑定的认证产品（决定归属厂商与收款/退款审核权限）；历史批次为空 */
+  cert_product_id?: number | null
+  cert_product_name?: string | null
+  vendor?: 'h3c' | 'nisp' | 'renshe' | 'sangfor' | null
   pass_score: number
   fee_cents: number
   fee_yuan: string
@@ -34,6 +38,7 @@ export interface CertExchangeBatch {
 export interface CertExchangeBatchInput {
   title: string
   direction_code?: string
+  cert_product_id?: number | null
   pass_score?: number
   fee_cents?: number
   notice?: string | null

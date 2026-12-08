@@ -39,7 +39,7 @@ export default function CertExchangePage() {
   const exportBatch = async (batch: CertExchangeBatch) => {
     try {
       const blob = await certExchangeService.exportBatch(batch.id)
-      downloadBlob(blob, `换证名单_${batch.id}.xlsx`)
+      downloadBlob(blob, `证书置换名单_${batch.id}.xlsx`)
     } catch (error) {
       message.error(error instanceof Error ? error.message : '导出失败')
     }
@@ -52,6 +52,13 @@ export default function CertExchangePage() {
       render: (value: string, row) => (
         <a onClick={() => setDetail(row)}>{value}</a>
       ),
+    },
+    {
+      title: '认证产品',
+      dataIndex: 'cert_product_name',
+      width: 200,
+      ellipsis: true,
+      render: (value: string | null | undefined) => value || '未绑定（按深信服）',
     },
     {
       title: '状态',
