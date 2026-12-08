@@ -31,6 +31,9 @@ type FormValues = {
   window?: [Dayjs | null, Dayjs | null]
   notice?: string
   wechat_id?: string
+  contact_qq?: string
+  contact_phone?: string
+  contact_email?: string
   qr_image_url?: string
   bank_enabled: boolean
   account_name?: string
@@ -47,6 +50,9 @@ const EMPTY: FormValues = {
   status: 'draft',
   notice: '',
   wechat_id: '',
+  contact_qq: '',
+  contact_phone: '',
+  contact_email: '',
   qr_image_url: '',
   bank_enabled: false,
 }
@@ -96,6 +102,9 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
         : undefined,
       notice: batch.notice,
       wechat_id: batch.wechat_id,
+      contact_qq: batch.contact_qq,
+      contact_phone: batch.contact_phone,
+      contact_email: batch.contact_email,
       qr_image_url: batch.qr_image_url,
       bank_enabled: Boolean(account),
       account_name: account?.account_name,
@@ -116,6 +125,9 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
       status: values.status,
       notice: values.notice || '',
       wechat_id: values.wechat_id || '',
+      contact_qq: values.contact_qq || '',
+      contact_phone: values.contact_phone || '',
+      contact_email: values.contact_email || '',
       qr_image_url: values.qr_image_url || '',
       open_at: values.window?.[0] ? values.window[0].toISOString() : null,
       close_at: values.window?.[1] ? values.window[1].toISOString() : null,
@@ -209,16 +221,37 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
         </Form.Item>
 
         <Divider orientation="left" plain>
-          未达标分支：微信咨询
+          联系方式（未达标咨询）
         </Divider>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <Form.Item name="wechat_id" label="微信号">
             <Input maxLength={64} placeholder="展示给未达标学生的微信号" />
           </Form.Item>
-          <Form.Item name="qr_image_url" label="咨询二维码">
-            <ImageUpload endpoint="/admin/cert-exchange/qr" maxSize={5} />
+          <Form.Item
+            name="contact_qq"
+            label="QQ 号"
+            rules={[{ pattern: /^[1-9]\d{4,11}$/, message: 'QQ 号应为 5~12 位数字' }]}
+          >
+            <Input maxLength={32} placeholder="选填" />
+          </Form.Item>
+          <Form.Item
+            name="contact_phone"
+            label="联系电话"
+            rules={[{ pattern: /^[0-9+\-() ]{5,32}$/, message: '只能包含数字、空格、+、-、括号' }]}
+          >
+            <Input maxLength={32} placeholder="选填" />
+          </Form.Item>
+          <Form.Item
+            name="contact_email"
+            label="邮箱"
+            rules={[{ type: 'email', message: '邮箱格式不正确' }]}
+          >
+            <Input maxLength={128} placeholder="选填" />
           </Form.Item>
         </div>
+        <Form.Item name="qr_image_url" label="咨询二维码">
+          <ImageUpload endpoint="/admin/cert-exchange/qr" maxSize={5} />
+        </Form.Item>
 
         <Divider orientation="left" plain>
           收款账户

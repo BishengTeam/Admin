@@ -29,6 +29,9 @@ function batch(overrides: Partial<CertExchangeBatch> = {}): CertExchangeBatch {
     fee_yuan: '380.00',
     notice: '',
     wechat_id: '',
+    contact_qq: '',
+    contact_phone: '',
+    contact_email: '',
     qr_image_url: '',
     status: 'draft',
     open_at: null,
@@ -75,6 +78,15 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('cert exchange batch form product binding', () => {
+  it('offers all contact methods for below-pass students', async () => {
+    render(<BatchFormModal open batch={batch()} onClose={() => {}} onSaved={() => {}} />)
+
+    expect(await screen.findByText('联系方式（未达标咨询）')).toBeTruthy()
+    expect(screen.getByText('QQ 号')).toBeTruthy()
+    expect(screen.getByText('联系电话')).toBeTruthy()
+    expect(screen.getByText('邮箱')).toBeTruthy()
+  })
+
   it('shows the bound product and submits cert_product_id', async () => {
     render(<BatchFormModal open batch={batch()} onClose={() => {}} onSaved={() => {}} />)
 

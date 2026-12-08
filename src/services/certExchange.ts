@@ -22,6 +22,9 @@ export interface CertExchangeBatch {
   fee_yuan: string
   notice: string
   wechat_id: string
+  contact_qq: string
+  contact_phone: string
+  contact_email: string
   qr_image_url: string
   status: CertExchangeStatus
   open_at: string | null
@@ -43,6 +46,9 @@ export interface CertExchangeBatchInput {
   fee_cents?: number
   notice?: string | null
   wechat_id?: string | null
+  contact_qq?: string | null
+  contact_phone?: string | null
+  contact_email?: string | null
   qr_image_url?: string | null
   bank_account?: CertExchangeBankAccount | null
   open_at?: string | null
