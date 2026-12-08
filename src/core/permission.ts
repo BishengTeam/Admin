@@ -32,7 +32,7 @@ export function getAdminLandingPath(
     if (has('content:list')) return '/admin/certification'
     const vendor = CERT_INFO_ROUTES.find(([, code]) => has(code))
     if (vendor) return `/admin/certification/${vendor[0]}`
-    if (CERT_PAYMENT_ROUTES.some(has)) return '/admin/payment-review'
+    if (CERT_PAYMENT_ROUTES.some(has)) return '/admin/orders/payment-review'
     return '/admin/certification'
   }
   if (role === 'quiz_admin') return '/admin/quiz/questions'

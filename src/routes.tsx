@@ -30,7 +30,7 @@ const Dashboard = lazy(() => import('@/pages/dashboard'))
 const UserList = lazy(() => import('@/pages/users'))
 const OrderList = lazy(() => import('@/pages/orders'))
 const TicketManagement = lazy(() => import('@/pages/tickets'))
-const AgreementTemplates = lazy(() => import('@/pages/agreementTemplates'))
+const DocumentsCenter = lazy(() => import('@/pages/content/documents'))
 const QuizManagement = lazy(() => import('@/pages/quiz'))
 const QuizWorkbench = lazy(() => import('@/pages/quiz/workbench'))
 const QuizImportCenter = lazy(() => import('@/pages/quiz/import-center'))
@@ -59,11 +59,9 @@ const TrainingManagement = lazy(() => import('@/pages/operations/training'))
 const ActivityManagement = lazy(() => import('@/pages/operations/activities'))
 const YingcaiManagement = lazy(() => import('@/pages/operations/yingcai'))
 const CompetitionManagement = lazy(() => import('@/pages/operations/competitions'))
-const DocumentManagement = lazy(() => import('@/pages/operations/documents'))
 const ClassroomManagement = lazy(() => import('@/pages/classrooms'))
 const ClassroomWorkbench = lazy(() => import('@/pages/classrooms/Workbench'))
 const PointsMallManagement = lazy(() => import('@/pages/pointsMall'))
-const ReviewManagement = lazy(() => import('@/pages/review'))
 const ChangePassword = lazy(() => import('@/pages/change-password'))
 const AdminAccounts = lazy(() => import('@/pages/settings/admins'))
 const SecurityAudit = lazy(() => import('@/pages/settings/security-audit'))
@@ -114,13 +112,14 @@ export const adminRoutes: AppRoute[] = [
         meta: { title: '客服工单', icon: 'CustomerServiceOutlined', permission: 'user:list' },
       },
       {
+        // 2026-12-08 审核记录并入用户管理「审核记录」页签，旧地址保留跳转
         path: 'reviews',
-        element: <ReviewManagement />,
-        meta: { title: '审核记录', icon: 'AuditOutlined', permission: 'user:list' },
+        element: <Navigate to="/admin/users?tab=reviews" replace />,
+        meta: { title: '审核记录', hidden: true },
       },
       {
         path: 'agreement-templates',
-        element: <Navigate to="/admin/content/agreement-templates" replace />,
+        element: <Navigate to="/admin/content/documents?tab=agreements" replace />,
         meta: { title: '协议模板', hidden: true },
       },
     ],
@@ -238,29 +237,18 @@ export const adminRoutes: AppRoute[] = [
         meta: { title: '深信服批次工作台', icon: 'SafetyCertificateOutlined', permissions: ['sangfor:info_review', 'sangfor:payment_review'], hidden: true, activeMenuKey: 'certification/sangfor' },
       },
       {
+        // 2026-12-08 迁往「内容与运营 → 证书置换中心」，旧地址保留跳转
         path: 'cert-exchange',
-        element: <CertExchange />,
-        meta: {
-          title: '换证中心',
-          icon: 'SwapOutlined',
-          permissions: ['sangfor:info_review', 'sangfor:payment_review'],
-        },
+        element: <Navigate to="/admin/operations/cert-exchange" replace />,
+        meta: { title: '证书置换中心', hidden: true },
       },
     ],
   },
   {
+    // 2026-12-08 收入「订单管理 → 流水审核」，旧地址保留跳转
     path: 'payment-review',
-    element: <PaymentReview />,
-    meta: {
-      title: '流水审核',
-      icon: 'AuditOutlined',
-      permissions: [
-        'h3c:payment_review',
-        'nisp:payment_review',
-        'renshe:payment_review',
-        'sangfor:payment_review',
-      ],
-    },
+    element: <Navigate to="/admin/orders/payment-review" replace />,
+    meta: { title: '流水审核', hidden: true },
   },
   {
     menuKey: 'learning',
@@ -401,9 +389,42 @@ export const adminRoutes: AppRoute[] = [
     ],
   },
   {
+    // 2026-12-08 改为父菜单：订单列表 + 流水审核（退款工作台）
     path: 'orders',
-    element: <OrderList />,
-    meta: { title: '订单管理', icon: 'ShoppingOutlined', permission: 'order:list' },
+    meta: {
+      title: '订单管理',
+      icon: 'ShoppingOutlined',
+      // 订单列表看 order:list，流水审核看各厂商 payment_review；任一即可进入分组
+      permissions: [
+        'order:list',
+        'h3c:payment_review',
+        'nisp:payment_review',
+        'renshe:payment_review',
+        'sangfor:payment_review',
+      ],
+    },
+    children: [
+      { index: true, element: <Navigate to="list" replace /> },
+      {
+        path: 'list',
+        element: <OrderList />,
+        meta: { title: '订单列表', icon: 'ShoppingOutlined', permission: 'order:list' },
+      },
+      {
+        path: 'payment-review',
+        element: <PaymentReview />,
+        meta: {
+          title: '流水审核',
+          icon: 'AuditOutlined',
+          permissions: [
+            'h3c:payment_review',
+            'nisp:payment_review',
+            'renshe:payment_review',
+            'sangfor:payment_review',
+          ],
+        },
+      },
+    ],
   },
   {
     menuKey: 'content-operations',
@@ -411,8 +432,8 @@ export const adminRoutes: AppRoute[] = [
     children: [
       {
         path: 'content',
-        element: <Navigate to="/admin/content/agreement-templates" replace />,
-        meta: { title: '协议模板', hidden: true },
+        element: <Navigate to="/admin/content/documents?tab=agreements" replace />,
+        meta: { title: '文档管理', hidden: true },
       },
       {
         path: 'operations',
@@ -420,14 +441,20 @@ export const adminRoutes: AppRoute[] = [
         meta: { title: '首页配置', hidden: true },
       },
       {
+        // 2026-12-08 协议模板并入「文档管理」页签，旧地址保留跳转
         path: 'content/agreement-templates',
-        element: <AgreementTemplates />,
-        meta: { title: '协议模板', icon: 'AuditOutlined', permission: 'content:list' },
+        element: <Navigate to="/admin/content/documents?tab=agreements" replace />,
+        meta: { title: '协议模板', hidden: true },
       },
       {
+        // 协议模板 + 文档资源合并为同一页两个页签
         path: 'content/documents',
-        element: <DocumentManagement />,
-        meta: { title: '文档管理', icon: 'FilePdfOutlined', permission: 'document:read' },
+        element: <DocumentsCenter />,
+        meta: {
+          title: '文档管理',
+          icon: 'FilePdfOutlined',
+          permissions: ['document:read', 'content:list'],
+        },
       },
       {
         path: 'operations/homepage',
@@ -441,9 +468,10 @@ export const adminRoutes: AppRoute[] = [
         meta: { title: '公众号资讯', icon: 'ReadOutlined', permission: 'homepage:list' },
       },
       {
+        // 2026-12-08 招聘模块菜单隐藏（路由与接口保留，可按 URL 进入）
         path: 'operations/jobs',
         element: <JobManagement />,
-        meta: { title: '招聘管理', icon: 'IdcardOutlined', permission: 'job:list' },
+        meta: { title: '招聘管理', icon: 'IdcardOutlined', permission: 'job:list', hidden: true },
       },
       {
         path: 'operations/training',
@@ -456,10 +484,27 @@ export const adminRoutes: AppRoute[] = [
         meta: { title: '活动管理', icon: 'CalendarOutlined', permission: 'activity:list' },
       },
       {
-        // 与招聘管理同级的独立入口；底层复用活动接口，页面固定英才计划分类
+        // 2026-12-08 从「认证报名 → 换证中心」迁入运营域；权限用独立大类，
+        // 兼容历史 cert:sangfor，未来其他认证置换只需授予 cert_exchange:manage。
+        path: 'operations/cert-exchange',
+        element: <CertExchange />,
+        meta: {
+          title: '证书置换中心',
+          icon: 'SwapOutlined',
+          // /me 下发的是展开后的细粒度权限，不是 cert_exchange:manage 大类
+          permissions: [
+            'cert_exchange:read',
+            'cert_exchange:write',
+            'sangfor:info_review',
+            'sangfor:payment_review',
+          ],
+        },
+      },
+      {
+        // 与活动管理同级的独立入口；底层复用活动接口，页面固定英才计划分类
         path: 'operations/yingcai',
         element: <YingcaiManagement />,
-        meta: { title: '英才计划管理', icon: 'StarOutlined', permission: 'activity:list' },
+        meta: { title: '英才计划', icon: 'StarOutlined', permission: 'activity:list' },
       },
       {
         path: 'operations/competitions',

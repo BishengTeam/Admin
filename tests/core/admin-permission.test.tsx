@@ -31,7 +31,7 @@ describe('fixed administrator role navigation', () => {
       getAdminLandingPath('cert_admin', ['content:list', 'h3c:info_review']),
     ).toBe('/admin/certification')
     expect(getAdminLandingPath('cert_admin', ['renshe:payment_review'])).toBe(
-      '/admin/payment-review',
+      '/admin/orders/payment-review',
     )
   })
 
@@ -53,7 +53,6 @@ describe('fixed administrator role navigation', () => {
       'dashboard',
       'user-support',
       'certification',
-      'payment-review',
       'learning',
       'quiz',
       'orders',
@@ -66,7 +65,6 @@ describe('fixed administrator role navigation', () => {
       '数据概览',
       '用户与客服',
       '认证报名',
-      '流水审核',
       '课程与教学',
       '题库与考试',
       '订单管理',
@@ -76,7 +74,12 @@ describe('fixed administrator role navigation', () => {
       '回收站',
     ])
     expect(superMenu.find((item) => item.key === 'user-support')?.children?.map((child) => child.label))
-      .toEqual(['用户管理', '客服工单', '审核记录'])
+      .toEqual(['用户管理', '客服工单'])
+    // 审核记录已并入用户管理页签，旧地址保留隐藏跳转
+    const legacyReviews = adminRoutes
+      .find((route) => route.menuKey === 'user-support')!
+      .children!.find((route) => route.path === 'reviews')!
+    expect(legacyReviews.meta?.hidden).toBe(true)
   })
 
   it('shows system management only to the unique super administrator', () => {
@@ -136,7 +139,6 @@ describe('fixed administrator role navigation', () => {
       'certification/renshe',
       'certification/nisp',
       'certification/sangfor',
-      'certification/cert-exchange',
     ])
 
     const certAdminPermissions = [
@@ -163,7 +165,6 @@ describe('fixed administrator role navigation', () => {
       'certification/renshe',
       'certification/nisp',
       'certification/sangfor',
-      'certification/cert-exchange',
     ])
 
     const quizMenu = buildMenuItems(adminRoutes, ['quiz:list'], true, 'quiz_admin') as Array<{ key: string }>

@@ -53,7 +53,7 @@ interface FormValues {
   content: string
 }
 
-export default function AgreementTemplateManagement() {
+export default function AgreementTemplateManagement({ embedded = false }: { embedded?: boolean }) {
   const canWrite = usePermission('content:write')
   const [activeItems, setActiveItems] = useState<AgreementTemplateItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -160,8 +160,8 @@ export default function AgreementTemplateManagement() {
     }
   }
 
-  return (
-    <PageContainer title="协议模板管理">
+  const content = (
+    <>
       <Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
         同一类型仅一条生效版本；编辑保存会自动生成新版本并归档旧版，已签署用户保留其签署时的内容快照。
       </Text>
@@ -362,6 +362,10 @@ export default function AgreementTemplateManagement() {
           </Form.Item>
         </Form>
       </Modal>
-    </PageContainer>
+    </>
   )
+
+  return embedded
+    ? content
+    : <PageContainer title="协议模板管理">{content}</PageContainer>
 }

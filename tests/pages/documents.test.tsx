@@ -5,57 +5,59 @@ import { adminRoutes } from '@/routes'
 import { buildMenuItems, findActiveRoute } from '@/layouts/AdminLayout'
 
 describe('admin-managed operational documents', () => {
-  it('groups agreements and operational documents under content and operations', () => {
-    const agreements = findActiveRoute('content/agreement-templates', adminRoutes)!
+  it('merges agreements and document resources into one documents page', () => {
     const documents = findActiveRoute('content/documents', adminRoutes)!
 
-    expect(agreements.meta?.permission).toBe('content:list')
-    expect(documents.meta?.permission).toBe('document:read')
+    expect(documents.meta?.title).toBe('文档管理')
+    // 协议模板（content:list）与文档资源（document:read）共用同一入口
+    expect(documents.meta?.permissions).toEqual(['document:read', 'content:list'])
   })
 
-  it('keeps legacy document URLs as hidden redirects', () => {
+  it('keeps legacy agreement and document URLs as hidden redirects', () => {
     const legacyDocument = findActiveRoute('operations/documents', adminRoutes)!
-    const legacyAgreement = findActiveRoute('agreement-templates', adminRoutes)!
+    const legacyAgreement = findActiveRoute('content/agreement-templates', adminRoutes)!
+    const legacyAgreementTop = findActiveRoute('agreement-templates', adminRoutes)!
 
     expect(legacyDocument.meta?.hidden).toBe(true)
     expect(legacyAgreement.meta?.hidden).toBe(true)
+    expect(legacyAgreementTop.meta?.hidden).toBe(true)
   })
 
-  it('filters content and operations children by their own permissions', () => {
+  it('lists one documents entry and hides the jobs menu', () => {
     const superMenu = buildMenuItems(adminRoutes, ['*'], true, 'super_admin') as Array<{
       key: string
       children?: Array<{ key: string }>
     }>
-    const documentOnlyMenu = buildMenuItems(
-      adminRoutes,
-      ['document:read'],
-      true,
-      'cert_admin',
-    ) as Array<{ key: string; children?: Array<{ key: string }> }>
-    const agreementOnlyMenu = buildMenuItems(
-      adminRoutes,
-      ['content:list'],
-      true,
-      'cert_admin',
-    ) as Array<{ key: string; children?: Array<{ key: string }> }>
+    const contentChildren = superMenu
+      .find((item) => item.key === 'content-operations')
+      ?.children?.map((item) => item.key)
 
-    expect(superMenu.find((item) => item.key === 'content-operations')?.children?.map((item) => item.key)).toEqual([
-      'content/agreement-templates',
+    expect(contentChildren).toEqual([
       'content/documents',
       'operations/homepage',
       'operations/gzh-articles',
-      'operations/jobs',
       'operations/training',
       'operations/activities',
+      'operations/cert-exchange',
       'operations/yingcai',
       'operations/competitions',
     ])
-    expect(documentOnlyMenu.find((item) => item.key === 'content-operations')?.children?.map((item) => item.key)).toEqual([
-      'content/documents',
-    ])
-    expect(agreementOnlyMenu.find((item) => item.key === 'content-operations')?.children?.map((item) => item.key)).toEqual([
-      'content/agreement-templates',
-    ])
+    expect(contentChildren).not.toContain('operations/jobs')
+  })
+
+  it('shows the merged page for either document or agreement permission', () => {
+    const keysFor = (permissions: string[]) => {
+      const menu = buildMenuItems(adminRoutes, permissions, true, 'cert_admin') as Array<{
+        key: string
+        children?: Array<{ key: string }>
+      }>
+      return menu
+        .find((item) => item.key === 'content-operations')
+        ?.children?.map((item) => item.key)
+    }
+
+    expect(keysFor(['document:read'])).toEqual(['content/documents'])
+    expect(keysFor(['content:list'])).toEqual(['content/documents'])
   })
 
   it('uses a PDF-only OSS upload flow rather than image cropping', () => {

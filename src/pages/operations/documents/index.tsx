@@ -91,7 +91,7 @@ function getOriginFile(file: UploadFile): File {
   return origin
 }
 
-export default function DocumentManagement() {
+export default function DocumentManagement({ embedded = false }: { embedded?: boolean }) {
   const [keyword, setKeyword] = useState('')
   const [searchText, setSearchText] = useState('')
   const [sceneItems, setSceneItems] = useState<Record<string, DocumentResource | null>>({})
@@ -348,8 +348,8 @@ export default function DocumentManagement() {
     </article>
   )
 
-  return (
-    <PageContainer title="文档管理">
+  const content = (
+    <>
       <Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
         固定入口由小程序页面预置；后台控制当前绑定的 PDF、入口文案、启用状态和版本。
       </Text>
@@ -511,6 +511,10 @@ export default function DocumentManagement() {
           <p className="ant-upload-hint">替换后版本号 +1 并立即对小程序生效</p>
         </Upload.Dragger>
       </Modal>
-    </PageContainer>
+    </>
   )
+
+  return embedded
+    ? content
+    : <PageContainer title="文档管理">{content}</PageContainer>
 }

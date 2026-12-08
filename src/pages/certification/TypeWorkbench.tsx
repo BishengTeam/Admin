@@ -95,7 +95,7 @@ export default function TypeWorkbench({ type: typeProp }: { type?: string }) {
     && !permissions.includes('*'),
   )
   if (tabs.length === 0 && paymentOnly) {
-    return <Navigate to={`/admin/payment-review?vendor=${type}`} replace />
+    return <Navigate to={`/admin/orders/payment-review?vendor=${type}`} replace />
   }
 
   return (

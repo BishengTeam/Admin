@@ -74,6 +74,11 @@ export const userService = {
   async reviewHistory(params: {
     target_type?: ReviewTargetType
     target_id?: number
+    action?: 'approve' | 'reject'
+    reviewer?: string
+    created_at_start?: string
+    created_at_end?: string
+    keyword?: string
     page?: number
     page_size?: number
   }): Promise<PageData<ReviewRecord>> {

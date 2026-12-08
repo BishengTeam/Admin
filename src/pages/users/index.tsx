@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
-import { Alert, Card, Table, Input, InputNumber, DatePicker, Button, Radio, Space, Tag, Typography, message, Modal, Form } from 'antd'
+import { Alert, Card, Table, Input, InputNumber, DatePicker, Button, Radio, Space, Tag, Typography, message, Modal, Form, Tabs } from 'antd'
 import { DownloadOutlined, DeleteOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import type { TableRowSelection } from 'antd/es/table/interface'
@@ -18,6 +18,7 @@ import { downloadBlob } from '@/utils/download'
 import type { User, UserFilter, UserDetail, UserProfileDetail, UserOrderSummary, UserConversationSummary, UserReviewSummary } from '@/types/user'
 import { LEVEL2_STATUS_MAP } from '@/types/user'
 import UserDetailDrawer from './components/UserDetailDrawer'
+import ReviewRecordsTab from './components/ReviewRecordsTab'
 
 /** 将平铺的 profile 响应映射为嵌套结构供抽屉使用 */
 function mapProfileToDetail(
@@ -123,6 +124,31 @@ export default function UserList() {
   const canDelete = usePermission('user:delete')
   const { admin, permissions } = useAuth()
   const isSuperAdmin = admin?.role === 'super_admin' || permissions.includes('*')
+
+  // 「审核记录」页签：旧菜单 /admin/reviews 跳转时带 ?tab=reviews
+  const [activeTab, setActiveTab] = useState<'users' | 'reviews'>(() => (
+    new URLSearchParams(window.location.search).get('tab') === 'reviews' ? 'reviews' : 'users'
+  ))
+
+  const handleTabChange = useCallback((key: string) => {
+    const next = key === 'reviews' ? 'reviews' : 'users'
+    setActiveTab(next)
+    const url = new URL(window.location.href)
+    if (next === 'reviews') url.searchParams.set('tab', 'reviews')
+    else url.searchParams.delete('tab')
+    window.history.replaceState(null, '', url.toString())
+  }, [])
+
+  /** 审核记录里点用户：回到用户列表并按该用户筛选 */
+  const openUserFromAudit = useCallback((userId: number) => {
+    setReviewQuickFilter('all')
+    setSearchFilters({ user_id: userId })
+    setActiveTab('users')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('tab')
+    url.searchParams.set('user_id', String(userId))
+    window.history.replaceState(null, '', url.toString())
+  }, [])
 
   // 手工调分（仅 super_admin）：客诉补偿/作弊清零/线下报课补发的人工兜底
   const [adjustTarget, setAdjustTarget] = useState<User | null>(null)
@@ -373,6 +399,18 @@ export default function UserList() {
 
   return (
     <PageContainer title="用户管理">
+      <Tabs
+        activeKey={activeTab}
+        onChange={handleTabChange}
+        items={[
+          { key: 'users', label: '用户列表' },
+          { key: 'reviews', label: '审核记录' },
+        ]}
+      />
+      {activeTab === 'reviews' ? (
+        <ReviewRecordsTab onOpenUser={openUserFromAudit} />
+      ) : (
+      <>
       <Space size={16} style={{ marginBottom: 16 }} wrap>
         <Card
           size='small'
@@ -452,6 +490,8 @@ export default function UserList() {
         pagination={pagination}
         rowSelection={canDelete ? rowSelection : undefined}
       />
+      </>
+      )}
 
       <UserDetailDrawer
         user={selectedUser}

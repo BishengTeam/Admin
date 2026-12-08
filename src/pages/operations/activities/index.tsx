@@ -25,7 +25,7 @@ export default function ActivityManagement({ mode = 'activity' }: ActivityManage
   }, [activeKey, category])
 
   return (
-    <PageContainer title={mode === 'yingcai' ? '英才计划管理' : '活动管理'}>
+    <PageContainer title={mode === 'yingcai' ? '英才计划' : '活动管理'}>
       <Tabs
         activeKey={activeKey}
         onChange={setActiveKey}
