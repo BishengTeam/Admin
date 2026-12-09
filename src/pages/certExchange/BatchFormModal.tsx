@@ -221,11 +221,11 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
         </Form.Item>
 
         <Divider orientation="left" plain>
-          联系方式（未达标咨询）
+          联系方式
         </Divider>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <Form.Item name="wechat_id" label="微信号">
-            <Input maxLength={64} placeholder="展示给未达标学生的微信号" />
+            <Input maxLength={64} placeholder="展示给学生的微信号" />
           </Form.Item>
           <Form.Item
             name="contact_qq"

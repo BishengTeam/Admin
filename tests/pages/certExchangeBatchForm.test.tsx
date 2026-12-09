@@ -81,7 +81,7 @@ describe('cert exchange batch form product binding', () => {
   it('offers all contact methods for below-pass students', async () => {
     render(<BatchFormModal open batch={batch()} onClose={() => {}} onSaved={() => {}} />)
 
-    expect(await screen.findByText('联系方式（未达标咨询）')).toBeTruthy()
+    expect(await screen.findByText('联系方式')).toBeTruthy()
     expect(screen.getByText('QQ 号')).toBeTruthy()
     expect(screen.getByText('联系电话')).toBeTruthy()
     expect(screen.getByText('邮箱')).toBeTruthy()
