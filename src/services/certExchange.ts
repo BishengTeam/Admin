@@ -139,6 +139,12 @@ export const certExchangeService = {
   candidates: (id: number, params: { keyword?: string; page: number; page_size: number }) =>
     http.get<PageData<CertExchangeCandidate>>(`/admin/cert-exchange/batches/${id}/candidates`, { params }),
 
+  deleteCandidate: (id: number, candidateId: number) =>
+    http.delete<{ deleted: number }>(`/admin/cert-exchange/batches/${id}/candidates/${candidateId}`),
+
+  clearCandidates: (id: number) =>
+    http.delete<{ deleted: number; skipped: number }>(`/admin/cert-exchange/batches/${id}/candidates`),
+
   queries: (params: { batch_id?: number; page: number; page_size: number }) =>
     http.get<PageData<CertExchangeQueryLog>>('/admin/cert-exchange/queries', { params }),
 

@@ -4,6 +4,7 @@ import {
   Button,
   Drawer,
   Input,
+  Popconfirm,
   Radio,
   Space,
   Table,
@@ -49,7 +50,7 @@ export function BatchDetailDrawer({ batch, onClose, onChanged }: {
           activeKey={tab}
           onChange={setTab}
           items={[
-            { key: 'roster', label: `成绩名单（${batch.candidate_count}）`, children: <RosterTab batch={batch} refreshKey={refreshKey} /> },
+            { key: 'roster', label: `成绩名单（${batch.candidate_count}）`, children: <RosterTab batch={batch} refreshKey={refreshKey} onChanged={onChanged} /> },
             { key: 'import', label: '导入成绩表', children: <ImportTab batch={batch} onImported={refreshAll} /> },
             { key: 'queries', label: `查询记录（${batch.query_count}）`, children: <QueriesTab batch={batch} refreshKey={refreshKey} /> },
           ]}
@@ -59,7 +60,7 @@ export function BatchDetailDrawer({ batch, onClose, onChanged }: {
   )
 }
 
-function RosterTab({ batch, refreshKey }: { batch: CertExchangeBatch; refreshKey: number }) {
+function RosterTab({ batch, refreshKey, onChanged }: { batch: CertExchangeBatch; refreshKey: number; onChanged: () => void }) {
   const [keyword, setKeyword] = useState('')
   const [searchText, setSearchText] = useState('')
   const [page, setPage] = useState(1)
@@ -67,6 +68,8 @@ function RosterTab({ batch, refreshKey }: { batch: CertExchangeBatch; refreshKey
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [clearing, setClearing] = useState(false)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -82,6 +85,40 @@ function RosterTab({ batch, refreshKey }: { batch: CertExchangeBatch; refreshKey
 
   useEffect(() => { load() }, [load, refreshKey])
 
+  const removeOne = async (row: CertExchangeCandidate) => {
+    setDeletingId(row.id)
+    try {
+      await certExchangeService.deleteCandidate(batch.id, row.id)
+      message.success('成绩已删除')
+      if (rows.length === 1 && page > 1) setPage(page - 1)
+      else load()
+      onChanged()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '删除失败')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  const clearAll = async () => {
+    setClearing(true)
+    try {
+      const result = await certExchangeService.clearCandidates(batch.id)
+      message.success(
+        result.skipped
+          ? `已清空 ${result.deleted} 条，${result.skipped} 条因已有换证订单保留`
+          : `已清空 ${result.deleted} 条成绩`,
+      )
+      setPage(1)
+      load()
+      onChanged()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '清空失败')
+    } finally {
+      setClearing(false)
+    }
+  }
+
   const columns: ColumnsType<CertExchangeCandidate> = [
     { title: '竞赛分数', dataIndex: 'score', width: 100, sorter: (a, b) => a.score - b.score },
     { title: '姓名', dataIndex: 'name', width: 120 },
@@ -94,6 +131,22 @@ function RosterTab({ batch, refreshKey }: { batch: CertExchangeBatch; refreshKey
       width: 100,
       render: (_: unknown, row) => (
         row.score >= batch.pass_score ? <Tag color="green">达标</Tag> : <Tag>未达标</Tag>
+      ),
+    },
+    {
+      title: '操作',
+      width: 90,
+      render: (_: unknown, row) => (
+        <Popconfirm
+          title="删除这条成绩？"
+          description="删除后该学生无法再按此成绩查询或换证"
+          okText="删除"
+          cancelText="取消"
+          okButtonProps={{ danger: true }}
+          onConfirm={() => removeOne(row)}
+        >
+          <a style={{ color: '#ff4d4f' }}>{deletingId === row.id ? '删除中…' : '删除'}</a>
+        </Popconfirm>
       ),
     },
   ]
@@ -124,6 +177,16 @@ function RosterTab({ batch, refreshKey }: { batch: CertExchangeBatch; refreshKey
         />
         <Button onClick={() => { setPage(1); setSearchText(keyword.trim()) }}>搜索</Button>
         <Button icon={<DownloadOutlined />} loading={exporting} onClick={exportFile}>导出</Button>
+        <Popconfirm
+          title="清空本批成绩名单？"
+          description="已建换证订单的学生会保留，其余全部删除"
+          okText="清空"
+          cancelText="取消"
+          okButtonProps={{ danger: true }}
+          onConfirm={clearAll}
+        >
+          <Button danger loading={clearing} disabled={total === 0}>清空名单</Button>
+        </Popconfirm>
       </Space>
       <Table
         rowKey="id"
