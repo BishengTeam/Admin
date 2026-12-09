@@ -23,6 +23,7 @@ const DIRECTIONS = [
 
 type FormValues = {
   title: string
+  cover_url?: string
   cert_product_id?: number
   direction_code: string
   pass_score: number
@@ -44,6 +45,7 @@ type FormValues = {
 
 const EMPTY: FormValues = {
   title: '',
+  cover_url: '',
   direction_code: 'SCSA-T',
   pass_score: 600,
   fee_yuan: 0,
@@ -92,6 +94,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
     const account = (batch as CertExchangeBatch & { bank_account?: Record<string, string> | null }).bank_account ?? null
     form.setFieldsValue({
       title: batch.title,
+      cover_url: batch.cover_url,
       cert_product_id: batch.cert_product_id ?? undefined,
       direction_code: batch.direction_code,
       pass_score: batch.pass_score,
@@ -118,6 +121,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
     const values = await form.validateFields()
     const payload: CertExchangeBatchInput = {
       title: values.title.trim(),
+      cover_url: values.cover_url || '',
       cert_product_id: values.cert_product_id ?? null,
       direction_code: values.direction_code,
       pass_score: values.pass_score,
@@ -172,6 +176,17 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
       <Form form={form} layout="vertical" initialValues={EMPTY}>
         <Form.Item name="title" label="批次名称" rules={[requiredRule('批次名称')]}>
           <Input maxLength={128} placeholder="如：2026 全国 AI 安全竞赛 · 成都工业职业技术学院" />
+        </Form.Item>
+        <Form.Item
+          name="cover_url"
+          label="入口封面"
+          extra="活动子 tab 入口卡封面，与活动卡同规格；留空时入口卡只显示标题与状态角标"
+        >
+          <ImageUpload
+            endpoint="/admin/cert-exchange/cover"
+            crop={{ width: 1404, height: 640, title: '入口封面', fixed: true }}
+            hint="固定裁剪输出 1404 × 640 px"
+          />
         </Form.Item>
         <Form.Item
           name="cert_product_id"

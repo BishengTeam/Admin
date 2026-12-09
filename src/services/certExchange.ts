@@ -26,6 +26,7 @@ export interface CertExchangeBatch {
   contact_phone: string
   contact_email: string
   qr_image_url: string
+  cover_url: string
   status: CertExchangeStatus
   open_at: string | null
   close_at: string | null
@@ -50,6 +51,7 @@ export interface CertExchangeBatchInput {
   contact_phone?: string | null
   contact_email?: string | null
   qr_image_url?: string | null
+  cover_url?: string | null
   bank_account?: CertExchangeBankAccount | null
   open_at?: string | null
   close_at?: string | null

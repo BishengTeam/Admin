@@ -33,6 +33,7 @@ function batch(overrides: Partial<CertExchangeBatch> = {}): CertExchangeBatch {
     contact_phone: '',
     contact_email: '',
     qr_image_url: '',
+    cover_url: '',
     status: 'draft',
     open_at: null,
     close_at: null,
@@ -85,6 +86,13 @@ describe('cert exchange batch form product binding', () => {
     expect(screen.getByText('QQ 号')).toBeTruthy()
     expect(screen.getByText('联系电话')).toBeTruthy()
     expect(screen.getByText('邮箱')).toBeTruthy()
+  })
+
+  it('offers an entry cover cropped like the activity cards', async () => {
+    render(<BatchFormModal open batch={batch()} onClose={() => {}} onSaved={() => {}} />)
+
+    expect(await screen.findByText('入口封面')).toBeTruthy()
+    expect(screen.getByText(/留空时入口卡只显示标题与状态角标/)).toBeTruthy()
   })
 
   it('shows the bound product and submits cert_product_id', async () => {
