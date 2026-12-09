@@ -28,6 +28,8 @@ export interface Competition {
   show_signup?: boolean
   /** 详情页「我要换证」入口开关（开启后底栏展示外部登记表入口） */
   show_cert_exchange?: boolean
+  /** 换证登记表链接；空则小程序回退内置默认链接 */
+  cert_exchange_url?: string | null
   tracks: CompetitionTrack[]
   total_enrolled?: number
   created_at: string
@@ -59,6 +61,7 @@ export interface CompetitionPayload {
   show_schedule?: boolean
   show_signup?: boolean
   show_cert_exchange?: boolean
+  cert_exchange_url?: string | null
   tracks?: CompetitionTrackInput[]
   custom_fields?: unknown[] | null
   attachments?: CompetitionAttachment[] | null

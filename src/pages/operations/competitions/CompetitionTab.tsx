@@ -43,6 +43,7 @@ type FormValues = {
   show_schedule?: boolean
   show_signup?: boolean
   show_cert_exchange?: boolean
+  cert_exchange_url?: string
   tracks?: { id?: number | null; name: string; max_participants: number; sort_order: number }[]
   custom_fields?: FormField[]
   quiz_library_id?: number | null
@@ -85,7 +86,7 @@ export default function CompetitionTab() {
   const handleAdd = () => {
     setEditingItem(null)
     form.resetFields()
-    form.setFieldsValue({ is_active: true, show_schedule: true, show_signup: true, show_cert_exchange: false, tracks: [{ name: '', max_participants: 0, sort_order: 0 }] })
+    form.setFieldsValue({ is_active: true, show_schedule: true, show_signup: true, show_cert_exchange: false, cert_exchange_url: '', tracks: [{ name: '', max_participants: 0, sort_order: 0 }] })
     void loadLibraryOptions()
     setModalOpen(true)
   }
@@ -108,6 +109,7 @@ export default function CompetitionTab() {
       show_schedule: item.show_schedule ?? true,
       show_signup: item.show_signup ?? true,
       show_cert_exchange: item.show_cert_exchange ?? false,
+      cert_exchange_url: item.cert_exchange_url ?? '',
       quiz_library_id: item.quiz_library_id ?? undefined,
       tracks: item.tracks.map((t) => ({
         id: t.id,
@@ -151,6 +153,7 @@ export default function CompetitionTab() {
       show_schedule: values.show_schedule ?? true,
       show_signup: values.show_signup ?? true,
       show_cert_exchange: values.show_cert_exchange ?? false,
+      cert_exchange_url: values.cert_exchange_url?.trim() || null,
       tracks: (values.tracks ?? []).map((t, i) => ({
         id: t.id ?? null,
         name: t.name,
@@ -461,6 +464,15 @@ export default function CompetitionTab() {
               </Form.Item>
             </Col>
           </Row>
+
+          <Form.Item
+            name='cert_exchange_url'
+            label='换证登记表链接'
+            tooltip='开启「我要换证入口」后，小程序跳转此链接（腾讯文档收集表 / 金数据表单）；留空则用内置默认链接'
+            style={{ marginBottom: 8 }}
+          >
+            <Input placeholder='https://docs.qq.com/form/page/xxxx' maxLength={512} allowClear />
+          </Form.Item>
 
           <Text type='secondary' style={{ fontSize: 12 }}>
             发布后赛事展示在小程序竞赛专区；用户按赛道报名，赛道名额满后自动截止。
