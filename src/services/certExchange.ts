@@ -1,6 +1,6 @@
 import { http } from '@/core/request'
 
-export type CertExchangeStatus = 'draft' | 'open' | 'closed'
+export type CertExchangeStatus = 'draft' | 'open' | 'closed' | 'archived'
 
 export interface CertExchangeBankAccount {
   account_name: string
@@ -119,6 +119,9 @@ export const certExchangeService = {
 
   updateBatch: (id: number, data: Partial<CertExchangeBatchInput>) =>
     http.put<CertExchangeBatch>(`/admin/cert-exchange/batches/${id}`, data),
+
+  archiveBatch: (id: number) =>
+    http.post<CertExchangeBatch>(`/admin/cert-exchange/batches/${id}/archive`),
 
   previewImport: (id: number, file: File, mode: 'append' | 'replace') => {
     const body = new FormData()

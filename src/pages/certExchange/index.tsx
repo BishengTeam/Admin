@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Space, Table, Tag, message } from 'antd'
+import { Button, Popconfirm, Space, Table, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import { certExchangeService, type CertExchangeBatch } from '@/services/certExchange'
@@ -12,6 +12,7 @@ const STATUS_META: Record<CertExchangeBatch['status'], { label: string; color: s
   draft: { label: '草稿', color: 'default' },
   open: { label: '开放中', color: 'green' },
   closed: { label: '已关闭', color: 'red' },
+  archived: { label: '已归档', color: 'purple' },
 }
 
 export default function CertExchangePage() {
@@ -35,6 +36,17 @@ export default function CertExchangePage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  const archiveBatch = async (batch: CertExchangeBatch) => {
+    try {
+      await certExchangeService.archiveBatch(batch.id)
+      message.success('批次已归档，可在回收站恢复或彻底删除')
+      setDetail((prev) => (prev?.id === batch.id ? null : prev))
+      load()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '归档失败')
+    }
+  }
 
   const exportBatch = async (batch: CertExchangeBatch) => {
     try {
@@ -89,12 +101,21 @@ export default function CertExchangePage() {
     },
     {
       title: '操作',
-      width: 220,
+      width: 260,
       render: (_: unknown, row) => (
         <Space size={8}>
           <a onClick={() => { setEditing(row); setFormOpen(true) }}>编辑</a>
           <a onClick={() => setDetail(row)}>名单</a>
           <a onClick={() => exportBatch(row)}><DownloadOutlined /> 导出</a>
+          <Popconfirm
+            title="归档这个批次？"
+            description="归档后小程序入口消失、不能查询和下单；可在回收站恢复或彻底删除"
+            okText="归档"
+            cancelText="取消"
+            onConfirm={() => archiveBatch(row)}
+          >
+            <a style={{ color: '#fa8c16' }}>归档</a>
+          </Popconfirm>
         </Space>
       ),
     },

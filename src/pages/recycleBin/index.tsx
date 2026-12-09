@@ -74,7 +74,7 @@ export default function RecycleBin() {
   )
 
   const items = data?.items ?? []
-  const supportsArchived = ['course', 'quiz_library', 'plan', 'agreement_template'].includes(
+  const supportsArchived = ['course', 'quiz_library', 'plan', 'agreement_template', 'cert_exchange'].includes(
     activeModule ?? '',
   )
 
@@ -171,10 +171,10 @@ export default function RecycleBin() {
               恢复
             </Button>
           </Tooltip>
-          {activeModule === 'quiz_library' && row.status === 'archived' && row.restorable && (
+          {['quiz_library', 'cert_exchange'].includes(activeModule ?? '') && row.status === 'archived' && row.restorable && (
             <ConfirmButton
               title="移入回收站"
-              description={`已归档题库「${row.title}」将移入回收站（删除态），30 个自然日内可恢复，到期自动永久删除。确认移入？`}
+              description={`${activeModule === 'cert_exchange' ? '已归档证书置换批次' : '已归档题库'}「${row.title}」将移入回收站（删除态），30 个自然日内可恢复，到期自动永久删除。确认移入？`}
               danger
               size="small"
               onConfirm={async () => {

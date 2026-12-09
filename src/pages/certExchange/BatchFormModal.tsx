@@ -96,7 +96,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
       direction_code: batch.direction_code,
       pass_score: batch.pass_score,
       fee_yuan: batch.fee_cents / 100,
-      status: batch.status,
+      status: batch.status === 'archived' ? 'closed' : batch.status,
       window: batch.open_at || batch.close_at
         ? [batch.open_at ? dayjs(batch.open_at) : null, batch.close_at ? dayjs(batch.close_at) : null]
         : undefined,
