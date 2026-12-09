@@ -486,11 +486,13 @@ export const adminRoutes: AppRoute[] = [
       {
         // 2026-12-08 从「认证报名 → 换证中心」迁入运营域；权限用独立大类，
         // 兼容历史 cert:sangfor，未来其他认证置换只需授予 cert_exchange:manage。
+        // 2026-12-09 换证改走竞赛详情页跳外部登记表，菜单隐藏（路由与接口保留，可按 URL 进入）
         path: 'operations/cert-exchange',
         element: <CertExchange />,
         meta: {
           title: '证书置换中心',
           icon: 'SwapOutlined',
+          hidden: true,
           // /me 下发的是展开后的细粒度权限，不是 cert_exchange:manage 大类
           permissions: [
             'cert_exchange:read',

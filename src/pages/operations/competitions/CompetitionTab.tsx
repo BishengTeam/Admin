@@ -42,6 +42,7 @@ type FormValues = {
   is_active?: boolean
   show_schedule?: boolean
   show_signup?: boolean
+  show_cert_exchange?: boolean
   tracks?: { id?: number | null; name: string; max_participants: number; sort_order: number }[]
   custom_fields?: FormField[]
   quiz_library_id?: number | null
@@ -84,7 +85,7 @@ export default function CompetitionTab() {
   const handleAdd = () => {
     setEditingItem(null)
     form.resetFields()
-    form.setFieldsValue({ is_active: true, show_schedule: true, show_signup: true, tracks: [{ name: '', max_participants: 0, sort_order: 0 }] })
+    form.setFieldsValue({ is_active: true, show_schedule: true, show_signup: true, show_cert_exchange: false, tracks: [{ name: '', max_participants: 0, sort_order: 0 }] })
     void loadLibraryOptions()
     setModalOpen(true)
   }
@@ -106,6 +107,7 @@ export default function CompetitionTab() {
       is_active: item.is_active,
       show_schedule: item.show_schedule ?? true,
       show_signup: item.show_signup ?? true,
+      show_cert_exchange: item.show_cert_exchange ?? false,
       quiz_library_id: item.quiz_library_id ?? undefined,
       tracks: item.tracks.map((t) => ({
         id: t.id,
@@ -148,6 +150,7 @@ export default function CompetitionTab() {
       is_active: values.is_active ?? true,
       show_schedule: values.show_schedule ?? true,
       show_signup: values.show_signup ?? true,
+      show_cert_exchange: values.show_cert_exchange ?? false,
       tracks: (values.tracks ?? []).map((t, i) => ({
         id: t.id ?? null,
         name: t.name,
@@ -430,7 +433,7 @@ export default function CompetitionTab() {
             <Text type='secondary' style={{ fontSize: 13 }}>小程序详情页展示</Text>
           </Divider>
           <Row gutter={24}>
-            <Col span={12}>
+            <Col span={8}>
               <Form.Item
                 name='show_schedule' label='比赛时间区块' valuePropName='checked' initialValue={true}
                 tooltip='关闭后小程序详情页不展示“比赛时间 / 报名截止”；时间本身仍生效（用于截止判断）'
@@ -439,10 +442,19 @@ export default function CompetitionTab() {
                 <Switch checkedChildren='显示' unCheckedChildren='隐藏' />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col span={8}>
               <Form.Item
                 name='show_signup' label='赛道报名区块' valuePropName='checked' initialValue={true}
                 tooltip='关闭后小程序详情页不展示“选择赛道报名”，且线上报名接口同步关闭（如报名走线下渠道时使用）'
+                style={{ marginBottom: 12 }}
+              >
+                <Switch checkedChildren='显示' unCheckedChildren='隐藏' />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name='show_cert_exchange' label='我要换证入口' valuePropName='checked' initialValue={false}
+                tooltip='开启后小程序详情页底栏展示“我要换证”，点击跳转外部换证登记表；关闭则隐藏'
                 style={{ marginBottom: 12 }}
               >
                 <Switch checkedChildren='显示' unCheckedChildren='隐藏' />
