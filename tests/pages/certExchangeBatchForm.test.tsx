@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { BatchFormModal } from '@/pages/certExchange/BatchFormModal'
 import { certExchangeService } from '@/services/certExchange'
 import { certProductService } from '@/services/certProduct'
+import { competitionAdminService } from '@/services/competition'
 import type { CertExchangeBatch } from '@/services/certExchange'
 
 vi.mock('@/services/certExchange', () => ({
@@ -14,6 +15,10 @@ vi.mock('@/services/certExchange', () => ({
 
 vi.mock('@/services/certProduct', () => ({
   certProductService: { list: vi.fn() },
+}))
+
+vi.mock('@/services/competition', () => ({
+  competitionAdminService: { list: vi.fn() },
 }))
 
 function batch(overrides: Partial<CertExchangeBatch> = {}): CertExchangeBatch {
@@ -74,6 +79,12 @@ beforeEach(() => {
     page: 1,
     page_size: 100,
   } as never)
+  vi.mocked(competitionAdminService.list).mockResolvedValue({
+    items: [{ id: 7, name: '2026 年 AI 安全竞赛' }],
+    total: 1,
+    page: 1,
+    page_size: 100,
+  } as never)
 })
 
 afterEach(() => cleanup())
@@ -123,6 +134,23 @@ describe('cert exchange batch form product binding', () => {
     await waitFor(() => {
       expect(certExchangeService.createBatch).toHaveBeenCalledWith(
         expect.objectContaining({ cert_product_id: null }),
+      )
+    })
+  })
+
+  it('binds the batch to a competition and submits competition_id', async () => {
+    render(<BatchFormModal open batch={batch({ competition_id: 7 })} onClose={() => {}} onSaved={() => {}} />)
+
+    await waitFor(() => expect(competitionAdminService.list).toHaveBeenCalled())
+    // 表单回填后展示对应竞赛名称
+    expect(await screen.findByText('2026 年 AI 安全竞赛')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /保\s*存/ }))
+
+    await waitFor(() => {
+      expect(certExchangeService.updateBatch).toHaveBeenCalledWith(
+        3,
+        expect.objectContaining({ competition_id: 7 }),
       )
     })
   })

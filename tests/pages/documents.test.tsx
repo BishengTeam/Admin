@@ -38,12 +38,11 @@ describe('admin-managed operational documents', () => {
       'operations/gzh-articles',
       'operations/training',
       'operations/activities',
+      'operations/cert-exchange',
       'operations/yingcai',
       'operations/competitions',
     ])
     expect(contentChildren).not.toContain('operations/jobs')
-    // 2026-12-09 换证改走外部登记表，证书置换中心菜单同样隐藏
-    expect(contentChildren).not.toContain('operations/cert-exchange')
   })
 
   it('shows the merged page for either document or agreement permission', () => {

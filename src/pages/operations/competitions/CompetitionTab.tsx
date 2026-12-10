@@ -51,8 +51,10 @@ type FormValues = {
 
 export default function CompetitionTab() {
   const canWrite = usePermission('competition:write')
-  const [keyword, setKeyword] = useState('')
-  const [searchText, setSearchText] = useState('')
+  // 从证书置换中心「对应竞赛」跳转过来时带 ?keyword=，直接作为初始筛选词。
+  const initialKeyword = new URLSearchParams(window.location.search).get('keyword') ?? ''
+  const [keyword, setKeyword] = useState(initialKeyword)
+  const [searchText, setSearchText] = useState(initialKeyword)
   const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Competition | null>(null)
   const [form] = Form.useForm<FormValues>()
@@ -457,7 +459,7 @@ export default function CompetitionTab() {
             <Col span={8}>
               <Form.Item
                 name='show_cert_exchange' label='我要换证入口' valuePropName='checked' initialValue={false}
-                tooltip='开启后小程序详情页底栏展示“我要换证”，点击跳转外部换证登记表；关闭则隐藏'
+                tooltip='开启后小程序详情页底栏展示“我要换证”：配置了登记表链接则跳链接，否则跳该竞赛对应的换证批次（在「证书置换中心」批次上配置「对应竞赛」）'
                 style={{ marginBottom: 12 }}
               >
                 <Switch checkedChildren='显示' unCheckedChildren='隐藏' />
@@ -468,7 +470,7 @@ export default function CompetitionTab() {
           <Form.Item
             name='cert_exchange_url'
             label='换证登记表链接'
-            tooltip='开启「我要换证入口」后，小程序跳转此链接（腾讯文档收集表 / 金数据表单）；留空则用内置默认链接'
+            tooltip='开启「我要换证入口」后，小程序优先跳转此链接（腾讯文档收集表 / 金数据表单）；留空则跳该竞赛对应的换证批次'
             style={{ marginBottom: 8 }}
           >
             <Input placeholder='https://docs.qq.com/form/page/xxxx' maxLength={512} allowClear />

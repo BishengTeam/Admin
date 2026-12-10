@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Button, Popconfirm, Space, Table, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
@@ -16,6 +17,7 @@ const STATUS_META: Record<CertExchangeBatch['status'], { label: string; color: s
 }
 
 export default function CertExchangePage() {
+  const navigate = useNavigate()
   const [batches, setBatches] = useState<CertExchangeBatch[]>([])
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
@@ -71,6 +73,23 @@ export default function CertExchangePage() {
       width: 200,
       ellipsis: true,
       render: (value: string | null | undefined) => value || '未绑定（按深信服）',
+    },
+    {
+      title: '对应竞赛',
+      dataIndex: 'competition_title',
+      width: 200,
+      ellipsis: true,
+      render: (value: string | null | undefined) => (
+        value
+          ? (
+            <a
+              onClick={() => navigate(`/admin/operations/competitions?keyword=${encodeURIComponent(value)}`)}
+            >
+              {value}
+            </a>
+          )
+          : <span style={{ color: '#999' }}>未关联</span>
+      ),
     },
     {
       title: '状态',

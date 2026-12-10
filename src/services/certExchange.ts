@@ -17,6 +17,9 @@ export interface CertExchangeBatch {
   cert_product_id?: number | null
   cert_product_name?: string | null
   vendor?: 'h3c' | 'nisp' | 'renshe' | 'sangfor' | null
+  /** 对应竞赛（competition.id）：小程序竞赛详情页未配置外链时跳该批次 */
+  competition_id?: number | null
+  competition_title?: string | null
   pass_score: number
   fee_cents: number
   fee_yuan: string
@@ -43,6 +46,7 @@ export interface CertExchangeBatchInput {
   title: string
   direction_code?: string
   cert_product_id?: number | null
+  competition_id?: number | null
   pass_score?: number
   fee_cents?: number
   notice?: string | null

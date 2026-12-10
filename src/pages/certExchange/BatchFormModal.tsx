@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { ImageUpload } from '@/components/ImageUpload'
 import { certExchangeService, type CertExchangeBatch, type CertExchangeBatchInput } from '@/services/certExchange'
 import { certProductService } from '@/services/certProduct'
+import { competitionAdminService } from '@/services/competition'
 import { requiredRule, requiredSelectRule } from '@/utils/validator'
 
 const { RangePicker } = DatePicker
@@ -25,6 +26,7 @@ type FormValues = {
   title: string
   cover_url?: string
   cert_product_id?: number
+  competition_id?: number
   direction_code: string
   pass_score: number
   fee_yuan: number
@@ -68,6 +70,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
   const [form] = Form.useForm<FormValues>()
   const [saving, setSaving] = useState(false)
   const [products, setProducts] = useState<Array<{ value: number; label: string; code: string }>>([])
+  const [competitions, setCompetitions] = useState<Array<{ value: number; label: string }>>([])
   const bankEnabled = Form.useWatch('bank_enabled', form)
 
   useEffect(() => {
@@ -86,6 +89,15 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
   }, [])
 
   useEffect(() => {
+    competitionAdminService
+      .list({ page: 1, page_size: 100 })
+      .then((res) => setCompetitions(
+        res.items.map((competition) => ({ value: competition.id, label: competition.name })),
+      ))
+      .catch(() => setCompetitions([]))
+  }, [])
+
+  useEffect(() => {
     if (!open) return
     if (!batch) {
       form.setFieldsValue(EMPTY)
@@ -96,6 +108,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
       title: batch.title,
       cover_url: batch.cover_url,
       cert_product_id: batch.cert_product_id ?? undefined,
+      competition_id: batch.competition_id ?? undefined,
       direction_code: batch.direction_code,
       pass_score: batch.pass_score,
       fee_yuan: batch.fee_cents / 100,
@@ -123,6 +136,7 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
       title: values.title.trim(),
       cover_url: values.cover_url || '',
       cert_product_id: values.cert_product_id ?? null,
+      competition_id: values.competition_id ?? null,
       direction_code: values.direction_code,
       pass_score: values.pass_score,
       fee_cents: Math.round(Number(values.fee_yuan || 0) * 100),
@@ -161,6 +175,14 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
       setSaving(false)
     }
   }
+
+  // 编辑历史批次时，即便当前管理员没有竞赛列表权限，也能显示已绑定的竞赛名称
+  const competitionOptions =
+    batch?.competition_id &&
+    batch.competition_title &&
+    !competitions.some((item) => item.value === batch.competition_id)
+      ? [{ value: batch.competition_id, label: batch.competition_title }, ...competitions]
+      : competitions
 
   return (
     <Modal
@@ -206,6 +228,19 @@ export function BatchFormModal({ open, batch, onClose, onSaved }: {
                 form.setFieldsValue({ direction_code: product.code })
               }
             }}
+          />
+        </Form.Item>
+        <Form.Item
+          name="competition_id"
+          label="对应竞赛"
+          tooltip="竞赛详情页未配置换证登记表链接时，「我要换证」跳转该竞赛绑定的换证批次；小程序换证页也会显示并回跳对应竞赛。留空表示不关联"
+        >
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="选择对应竞赛（可选）"
+            options={competitionOptions}
           />
         </Form.Item>
         <Form.Item name="direction_code" label="报考方向" rules={[requiredSelectRule('报考方向')]}>
