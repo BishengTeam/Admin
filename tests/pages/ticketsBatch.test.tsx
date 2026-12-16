@@ -7,7 +7,10 @@ const state = vi.hoisted(() => ({
   refresh: vi.fn(),
 }))
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('react-router-dom', () => ({
+  useNavigate: () => vi.fn(),
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
+}))
 vi.mock('@/hooks/usePermission', () => ({ usePermission: () => false }))
 vi.mock('@/hooks/usePagination', () => ({
   usePagination: () => ({

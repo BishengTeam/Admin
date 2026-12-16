@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useLocation, Outlet } from 'react-router-dom'
-import { Layout, Menu, Button, Breadcrumb, Dropdown, Avatar, Spin, Result, Tag, message, theme } from 'antd'
+import { Layout, Menu, Button, Breadcrumb, Dropdown, Avatar, Space, Spin, Result, Tag, message, theme } from 'antd'
 import type { MenuProps } from 'antd'
 import {
   AppstoreOutlined,
@@ -48,6 +48,7 @@ import { useAuth } from '@/hooks/useAuth'
 import type { AppRoute } from '@/routes'
 import { adminRoutes } from '@/routes'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import NotificationBell from '@/components/NotificationBell'
 import { getAdminRoleLabel } from '@/core/permission'
 import type { AdminRole, QuizLibraryScope } from '@/types/admin'
 
@@ -367,30 +368,33 @@ export default function AdminLayout({ children }: { children?: ReactNode }) {
             />
             <Breadcrumb items={breadcrumbItems} />
           </div>
-          <Dropdown
-            menu={{
-              items: [
-                {
-                  key: 'change-password',
-                  icon: <LockOutlined />,
-                  label: '修改密码',
-                  onClick: () => navigate('/admin/change-password'),
-                },
-                {
-                  key: 'logout',
-                  icon: <LogoutOutlined />,
-                  label: '退出登录',
-                  onClick: handleLogout,
-                },
-              ],
-            }}
-          >
-            <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Avatar size="small" icon={<UserOutlined />} />
-              <span>{admin?.display_name || admin?.username}</span>
-              {admin?.role && <Tag style={{ marginInlineEnd: 0 }}>{getAdminRoleLabel(admin.role)}</Tag>}
-            </div>
-          </Dropdown>
+          <Space size={16}>
+            <NotificationBell />
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: 'change-password',
+                    icon: <LockOutlined />,
+                    label: '修改密码',
+                    onClick: () => navigate('/admin/change-password'),
+                  },
+                  {
+                    key: 'logout',
+                    icon: <LogoutOutlined />,
+                    label: '退出登录',
+                    onClick: handleLogout,
+                  },
+                ],
+              }}
+            >
+              <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Avatar size="small" icon={<UserOutlined />} />
+                <span>{admin?.display_name || admin?.username}</span>
+                {admin?.role && <Tag style={{ marginInlineEnd: 0 }}>{getAdminRoleLabel(admin.role)}</Tag>}
+              </div>
+            </Dropdown>
+          </Space>
         </Header>
         <Content
           style={{

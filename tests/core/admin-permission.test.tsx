@@ -74,7 +74,7 @@ describe('fixed administrator role navigation', () => {
       '回收站',
     ])
     expect(superMenu.find((item) => item.key === 'user-support')?.children?.map((child) => child.label))
-      .toEqual(['用户管理', '客服工单'])
+      .toEqual(['用户管理', '客服工单', '我的反馈'])
     // 审核记录已并入用户管理页签，旧地址保留隐藏跳转
     const legacyReviews = adminRoutes
       .find((route) => route.menuKey === 'user-support')!
@@ -90,7 +90,8 @@ describe('fixed administrator role navigation', () => {
     const superMenu = buildMenuItems(adminRoutes, ['*'], true, 'super_admin') as Array<{ key: string }>
     const quizMenu = buildMenuItems(adminRoutes, ['quiz:list', 'quiz:write', 'quiz:import'], true, 'quiz_admin') as Array<{ key: string }>
     expect(superMenu.some((item) => item.key === 'settings')).toBe(true)
-    expect(quizMenu.map((item) => item.key)).toEqual(['quiz', 'recycle-bin'])
+    // 任何管理员都需要从「我的反馈」处理分配给自己的工单
+    expect(quizMenu.map((item) => item.key)).toEqual(['user-support', 'quiz', 'recycle-bin'])
   })
 
   it('groups course products and teaching classrooms for administrators and teachers', () => {
@@ -117,6 +118,20 @@ describe('fixed administrator role navigation', () => {
       label: '课程与教学',
     })
     expect(teacherLearning?.children?.map((child) => child.key)).toEqual(['classrooms'])
+  })
+
+  it('shows my feedback to every administrator even without ticket management permission', () => {
+    type MenuItem = { key: string; children?: Array<{ key: string; label: string }> }
+    const teacherMenu = buildMenuItems(
+      adminRoutes,
+      ['classroom:manage'],
+      true,
+      'teacher',
+    ) as MenuItem[]
+    const support = teacherMenu.find((item) => item.key === 'user-support')
+
+    expect(support?.children?.map((child) => child.label)).toEqual(['我的反馈'])
+    expect(support?.children?.map((child) => child.key)).toEqual(['my-feedback'])
   })
 
   it('shows the update checker only inside super-admin system management', () => {

@@ -30,6 +30,7 @@ const Dashboard = lazy(() => import('@/pages/dashboard'))
 const UserList = lazy(() => import('@/pages/users'))
 const OrderList = lazy(() => import('@/pages/orders'))
 const TicketManagement = lazy(() => import('@/pages/tickets'))
+const MyFeedback = lazy(() => import('@/pages/tickets/my'))
 const DocumentsCenter = lazy(() => import('@/pages/content/documents'))
 const QuizManagement = lazy(() => import('@/pages/quiz'))
 const QuizWorkbench = lazy(() => import('@/pages/quiz/workbench'))
@@ -110,6 +111,11 @@ export const adminRoutes: AppRoute[] = [
         path: 'tickets',
         element: <TicketManagement />,
         meta: { title: '客服工单', icon: 'CustomerServiceOutlined', permission: 'user:list' },
+      },
+      {
+        path: 'my-feedback',
+        element: <MyFeedback />,
+        meta: { title: '我的反馈', icon: 'CustomerServiceOutlined' },
       },
       {
         // 2026-12-08 审核记录并入用户管理「审核记录」页签，旧地址保留跳转
