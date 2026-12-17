@@ -474,10 +474,10 @@ export const adminRoutes: AppRoute[] = [
         meta: { title: '公众号资讯', icon: 'ReadOutlined', permission: 'homepage:list' },
       },
       {
-        // 2026-12-08 招聘模块菜单隐藏（路由与接口保留，可按 URL 进入）
+        // 2026-12-08 曾隐藏招聘模块菜单；2026-12-17 恢复后台菜单显示（小程序就业专区仍关闭）
         path: 'operations/jobs',
         element: <JobManagement />,
-        meta: { title: '招聘管理', icon: 'IdcardOutlined', permission: 'job:list', hidden: true },
+        meta: { title: '招聘管理', icon: 'IdcardOutlined', permission: 'job:list' },
       },
       {
         path: 'operations/training',

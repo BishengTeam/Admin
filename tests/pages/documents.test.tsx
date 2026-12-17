@@ -23,7 +23,7 @@ describe('admin-managed operational documents', () => {
     expect(legacyAgreementTop.meta?.hidden).toBe(true)
   })
 
-  it('lists one documents entry and hides the jobs menu', () => {
+  it('lists one documents entry and shows the jobs menu', () => {
     const superMenu = buildMenuItems(adminRoutes, ['*'], true, 'super_admin') as Array<{
       key: string
       children?: Array<{ key: string }>
@@ -36,13 +36,14 @@ describe('admin-managed operational documents', () => {
       'content/documents',
       'operations/homepage',
       'operations/gzh-articles',
+      'operations/jobs',
       'operations/training',
       'operations/activities',
       'operations/cert-exchange',
       'operations/yingcai',
       'operations/competitions',
     ])
-    expect(contentChildren).not.toContain('operations/jobs')
+    expect(findActiveRoute('operations/jobs', adminRoutes)?.meta?.hidden).toBeFalsy()
   })
 
   it('shows the merged page for either document or agreement permission', () => {
