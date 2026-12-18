@@ -48,6 +48,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         token: data.access_token,
         admin: data.admin,
         permissions: data.permissions,
+        quizLibraryScope: data.quiz_library_scope ?? 'all',
         sessionMode: data.session_mode,
         mustChangePassword: data.must_change_password || data.admin.must_change_password,
         initialized: true,

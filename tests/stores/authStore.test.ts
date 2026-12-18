@@ -50,6 +50,7 @@ describe('authStore server-authoritative state', () => {
       expires_in: 7200,
       admin,
       permissions: [],
+      quiz_library_scope: 'independent',
       session_mode: 'restricted',
       must_change_password: true,
     })
@@ -63,6 +64,7 @@ describe('authStore server-authoritative state', () => {
       mustChangePassword: true,
       initialized: true,
       permissions: [],
+      quizLibraryScope: 'independent',
     })
   })
 

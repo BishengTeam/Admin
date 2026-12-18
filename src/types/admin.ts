@@ -22,6 +22,7 @@ export interface AdminAuthSession {
   expires_in: number
   admin: AdminInfo
   permissions: string[]
+  quiz_library_scope?: QuizLibraryScope
   session_mode: AdminSessionMode
   must_change_password: boolean
 }

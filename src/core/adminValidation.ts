@@ -3,6 +3,7 @@ import { z } from 'zod'
 const positiveInt = z.number().int().positive()
 const dateString = z.string().min(1)
 const nullableDate = dateString.nullable()
+const quizLibraryScopeSchema = z.enum(['all', 'independent', 'course', 'none'])
 
 export const AdminAccountSchema = z.object({
   id: positiveInt,
@@ -28,6 +29,8 @@ export const AdminAuthSessionSchema = z.object({
   expires_in: positiveInt,
   admin: AdminAccountSchema,
   permissions: z.array(z.string()),
+  // /admin/auth/me 返回题库数据范围；登录响应暂不返回，统一按可选字段接收。
+  quiz_library_scope: quizLibraryScopeSchema.optional(),
   session_mode: z.enum(['normal', 'restricted']),
   must_change_password: z.boolean(),
 }).strict()
