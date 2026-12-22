@@ -47,7 +47,7 @@ import type {
 import { PLAN_STATUS_MAP } from '@/types/certification'
 import type { RensheCleanupRun } from '@/types/renshe'
 import { formatDate, formatPrice } from '@/utils/format'
-import { hydrateProjectManager } from './multiBatchState'
+import { groupPlanProjects, hydrateProjectManager, type PlanProjectGroup } from './multiBatchState'
 import type { CertType } from '../type-registry'
 
 const { RangePicker } = DatePicker
@@ -90,12 +90,19 @@ const CLEANUP_STATUS_MAP: Record<string, { text: string; color: string }> = {
 }
 
 function toFormValues(plan: CertificationPlan): PlanFormValues {
+  const seenProducts = new Set<number>()
   return {
     batch_kind: plan.product_type ? 'single' : 'multi',
-    projects: (plan.projects ?? []).map(item => ({
-      product_id: item.product_id,
-      price_yuan: item.price_cents / 100,
-    })),
+    projects: (plan.projects ?? [])
+      .filter(item => {
+        if (seenProducts.has(item.product_id)) return false
+        seenProducts.add(item.product_id)
+        return true
+      })
+      .map(item => ({
+        product_id: item.product_id,
+        price_yuan: item.price_cents / 100,
+      })),
     project_code: plan.product_type ?? '',
     project_config_id: plan.renshe_config_id ?? undefined,
     exam_type: plan.exam_type,
@@ -168,7 +175,7 @@ function toPayload(values: PlanFormValues): CertificationPlanPayload {
 }
 
 function ProjectPriceInput({ project, disabled, onSave }: {
-  project: CertificationPlanProject
+  project: Pick<PlanProjectGroup, 'price_cents'>
   disabled: boolean
   onSave: (priceCents: number) => Promise<boolean>
 }) {
@@ -230,6 +237,9 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
   const selectedProject = projects.find(item => item.code === projectCode)
   const coreLocked = Boolean(editingPlan?.published_at)
   const selectedConfig = editingPlan && configId === editingPlan.renshe_config_id && projectCode === editingPlan.product_type ? editingPlan.renshe_config : selectedProject?.config
+  const selectedApplicationTypes = selectedProject?.options?.length
+    ? Array.from(new Set(selectedProject.options.flatMap(item => item.application_types)))
+    : selectedConfig?.application_types ?? []
   const canWrite = usePermission('renshe:info_review')
   const { admin } = useAuth()
   const isSuperAdmin = admin?.role === 'super_admin'
@@ -276,7 +286,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
     const project = projects.find(item => item.code === code)
     form.setFieldsValue({ project_code: code, project_config_id: project?.config_id ?? undefined,
       exam_type: project?.config.exam_types.length === 1 ? project.config.exam_types[0] : undefined,
-      application_type: project?.config.application_types.length === 1 ? project.config.application_types[0] : undefined })
+      application_type: undefined })
   }
 
   useEffect(() => {
@@ -306,11 +316,11 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
   }
 
   const saveProjectChange = async (
-    project: CertificationPlanProject,
+    projectRows: CertificationPlanProject[],
     changes: { price_cents?: number; is_active?: boolean },
     successMessage: string,
   ): Promise<boolean> => {
-    if (!projectManagerPlan) return false
+    if (!projectManagerPlan || !projectRows.length) return false
     // 已有保存在途时忽略重复提交，不把它当作失败（调用方不应回滚输入）。
     if (projectWriteLock.current) return true
     let succeeded = false
@@ -318,9 +328,12 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
       const request = ++projectRequest.current
       projectWriteLock.current = true
       setProjectSaving(true)
-      setProjectSavingId(project.id)
+      setProjectSavingId(projectRows[0].id)
       try {
-        const updated = await certificationService.updateMultiProject(projectManagerPlan.id, project.id, changes)
+        let updated = projectManagerPlan
+        for (const project of projectRows) {
+          updated = await certificationService.updateMultiProject(projectManagerPlan.id, project.id, changes)
+        }
         succeeded = true
         if (request === projectRequest.current) {
           setProjectManagerPlan(updated)
@@ -346,7 +359,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
     return succeeded
   }
 
-  const toggleProjectActive = async (project: CertificationPlanProject, active: boolean) => {
+  const toggleProjectActive = async (project: PlanProjectGroup, active: boolean) => {
     if (!active) {
       Modal.confirm({
         title: `下架项目「${project.product_name}」`,
@@ -354,19 +367,19 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
         okText: '确认下架',
         okButtonProps: { danger: true },
         cancelText: '取消',
-        onOk: () => saveProjectChange(project, { is_active: false }, '报考项目已下架'),
+        onOk: () => saveProjectChange(project.rows, { is_active: false }, '报考项目已下架'),
       })
       return
     }
-    await saveProjectChange(project, { is_active: true }, '报考项目已启用')
+    await saveProjectChange(project.rows, { is_active: true }, '报考项目已启用')
   }
 
-  const saveProjectPrice = async (project: CertificationPlanProject, priceCents: number): Promise<boolean> => {
+  const saveProjectPrice = async (project: PlanProjectGroup, priceCents: number): Promise<boolean> => {
     if (priceCents <= 0) {
       message.warning('项目价格必须大于 0 元')
       return false
     }
-    return await saveProjectChange(project, { price_cents: priceCents }, '项目价格已更新')
+    return await saveProjectChange(project.rows, { price_cents: priceCents }, '项目价格已更新')
   }
 
   const publishPlanByKind = (plan: CertificationPlan) => (
@@ -407,10 +420,14 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
 
   const submitPlan = async (confirmHoliday = false) => {
     const values = await form.validateFields()
-    const multi = editingPlan ? isMultiPlan(editingPlan) : values.batch_kind === 'multi'
+    const selected = projects.find(item => item.code === values.project_code)
+    const singleProjectToMulti = !editingPlan && values.batch_kind !== 'multi' && Boolean(selected && (selected.options?.length ?? 0) > 1)
+    const multi = editingPlan ? isMultiPlan(editingPlan) : values.batch_kind === 'multi' || singleProjectToMulti
     const publishedMulti = Boolean(multi && editingPlan && coreLocked)
     if (multi && !publishedMulti) {
-      const rows = values.projects ?? []
+      const rows = singleProjectToMulti && selected
+        ? [{ product_id: selected.id, price_yuan: values.price_yuan }]
+        : values.projects ?? []
       if (!rows.length) {
         message.warning('请至少选择一个报考项目')
         return
@@ -423,7 +440,12 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
     setSaving(true)
     try {
       if (multi) {
-        const basePayload = toMultiPayload(values)
+        const basePayload = singleProjectToMulti && selected
+          ? toMultiPayload({
+              ...values,
+              projects: [{ product_id: selected.id, price_yuan: values.price_yuan }],
+            })
+          : toMultiPayload(values)
         const { name: _multiName, projects: _multiProjects, ...publishedPayload } = basePayload
         if (editingPlan) {
           const payload: Partial<CertificationPlanPayload> = {
@@ -446,14 +468,14 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
           await certificationService.updatePlan(editingPlan.product_type ?? values.project_code, editingPlan.id, {
             ...(coreLocked ? publishedPayload : payload),
             ...(editingPlan.status === 'draft'
-              ? { project_code: values.project_code, project_config_id: values.project_config_id, exam_type: values.exam_type, application_type: values.application_type }
+              ? { project_code: values.project_code, project_config_id: values.project_config_id, exam_type: values.exam_type }
               : {}),
           })
           message.success('批次已更新')
         } else {
           await certificationService.createPlan(values.project_code, {
             ...payload,
-            project_config_id: values.project_config_id, exam_type: values.exam_type, application_type: values.application_type,
+            project_config_id: values.project_config_id, exam_type: values.exam_type,
           })
           message.success('批次已创建')
         }
@@ -595,8 +617,10 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
       ellipsis: true,
       render: (_, plan) => isMultiPlan(plan) ? (
         <Space direction='vertical' size={0}>
-          <Text>{(plan.projects ?? []).map(item => item.product_name).join('、') || '待核实'}</Text>
-          <Text type='secondary'>共 {plan.projects?.length ?? 0} 个报考项目</Text>
+          <Text>{Array.from(new Set((plan.projects ?? []).map(item => item.product_name))).join('、') || '待核实'}</Text>
+          <Text type='secondary'>
+            共 {new Set((plan.projects ?? []).map(item => item.product_id)).size} 个报考项目 · {plan.projects?.length ?? 0} 个申报组合
+          </Text>
         </Space>
       ) : (
         <Space direction='vertical' size={0}>
@@ -870,8 +894,12 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
           ) : multiMode ? (
             <Form.Item label='报考项目'>
               <Space direction='vertical' size={4}>
-                {(editingPlan?.projects ?? []).map(item => (
-                  <Text key={item.id}>{item.product_name} · {item.skill_level || '等级待核实'} · {formatPrice(item.price_cents)}{item.is_active ? '' : '（已下架）'}</Text>
+                {groupPlanProjects(editingPlan?.projects ?? []).map(item => (
+                  <Text key={item.key}>
+                    {item.product_name} · {item.skill_level || '等级待核实'} · {formatPrice(item.price_cents)}
+                    {item.rows.length > 1 ? ` · ${item.rows.length} 个申报类型` : ''}
+                    {item.is_active ? '' : '（已下架）'}
+                  </Text>
                 ))}
               </Space>
               <Text type='secondary' style={{ display: 'block', marginTop: 8 }}>
@@ -881,11 +909,12 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
           ) : (
             <>
               <Form.Item name='project_code' label='报考项目' rules={[{ required: true, message: '请选择报考项目' }]}>
-                <Select showSearch optionFilterProp='label' disabled={coreLocked} placeholder='选择本期报考项目' onChange={code => { selectProject(code); if (editingPlan) message.info('已重新加载项目配置，请检查考试类型、申报类型及本期安排') }} options={projects.filter(item => item.status === 'available' || item.code === editingPlan?.product_type).map(item => ({ value: item.code, label: item.chinese_name, disabled: item.status !== 'available' && item.code !== editingPlan?.product_type }))} />
+                <Select showSearch optionFilterProp='label' disabled={coreLocked} placeholder='选择本期报考项目' onChange={code => { selectProject(code); if (editingPlan) message.info('已重新加载项目配置，请检查考试类型及本期安排') }} options={projects.filter(item => item.status === 'available' || item.code === editingPlan?.product_type).map(item => ({ value: item.code, label: item.chinese_name, disabled: item.status !== 'available' && item.code !== editingPlan?.product_type }))} />
               </Form.Item>
               <Form.Item name='project_config_id' hidden><InputNumber /></Form.Item>
               {selectedConfig && <>
-                <Typography.Paragraph>{selectedConfig.occupation_name} · {selectedConfig.skill_level} · {selectedConfig.application_types.join('、')} · {selectedConfig.materials.filter(item => item.required).length} 类必填材料</Typography.Paragraph>
+                <Typography.Paragraph>{selectedConfig.occupation_name} · {selectedConfig.skill_level} · {selectedApplicationTypes.join('、')} · {selectedConfig.materials.filter(item => item.required).length} 类必填材料</Typography.Paragraph>
+                {!editingPlan && selectedProject && (selectedProject.options?.length ?? 0) > 1 && <Alert style={{ marginBottom: 16 }} type='info' showIcon message='保存后本批次将自动开放该项目的全部已适配申报类型，考生报名时自行选择；价格为该等级统一价格。' />}
                 {!coreLocked && editingPlan && selectedProject?.config_id !== editingPlan.renshe_config_id && configId === editingPlan.renshe_config_id && <Alert style={{ marginBottom: 16 }} type='warning' showIcon message={`项目存在新配置 V${selectedProject?.version}，本草稿仍使用原版本。`} action={<Button size='small' onClick={() => selectProject(projectCode)}>更新为最新配置</Button>} />}
                 <Space align='start' style={{ display: 'flex' }} size={16}>
                   <Form.Item name='exam_type' label='本期考试类型' rules={[{ required: true, message: '请选择考试类型' }]} style={{ flex: 1 }}><Select disabled={coreLocked} options={selectedConfig.exam_types.map(value => ({ value, label: value }))} /></Form.Item>
@@ -1002,14 +1031,14 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
           rowKey='id'
           size='small'
           pagination={false}
-          dataSource={projectManagerPlan?.projects ?? []}
+          dataSource={groupPlanProjects(projectManagerPlan?.projects ?? [])}
           columns={[
-            { title: '报考项目', dataIndex: 'product_name' },
+            { title: '报考项目', dataIndex: 'product_name', render: (value: string, row: PlanProjectGroup) => <Space direction='vertical' size={0}><Text>{value}</Text>{row.rows.length > 1 && <Text type='secondary'>{row.rows.length} 个申报类型共享价格与上下架</Text>}</Space> },
             { title: '等级', dataIndex: 'skill_level', render: (value: string | null) => value || '-' },
             {
               title: '价格',
               dataIndex: 'price_cents',
-              render: (_value: number, row: CertificationPlanProject) => (
+              render: (_value: number, row: PlanProjectGroup) => (
                 <ProjectPriceInput
                   project={row}
                   disabled={projectSaving}
@@ -1021,7 +1050,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
               title: '启用',
               dataIndex: 'is_active',
               width: 80,
-              render: (value: boolean, row: CertificationPlanProject) => (
+              render: (value: boolean, row: PlanProjectGroup) => (
                 <Switch
                   checked={value}
                   loading={projectSavingId === row.id}

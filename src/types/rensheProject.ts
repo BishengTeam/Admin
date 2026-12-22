@@ -89,10 +89,25 @@ export interface RensheProject {
   validation_errors: string[]
   batch_count: number
   review_notices?: string[]
+  options?: RensheProjectOption[]
+}
+
+export interface RensheProjectOption {
+  config_id: number | null
+  selection_id?: string | null
+  skill_level: string
+  export_skill_level: string
+  application_types: string[]
+  exam_types: string[]
+  config: RensheProjectConfig
+  admission_requirements: RensheAdmissionRequirements
+  export_instructions?: RensheExportInstructions | null
+  validation_errors: string[]
 }
 
 export interface RensheProjectWrite {
   selection_id?: string
+  selection_ids?: string[]
   chinese_name: string
   description?: string | null
   home_cover_url?: string | null

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { CertificationPlan } from '@/types/certification'
-import { hydrateProjectManager } from '@/pages/certification/components/vendors/renshe/multiBatchState'
+import type { CertificationPlan, CertificationPlanProject } from '@/types/certification'
+import { groupPlanProjects, hydrateProjectManager } from '@/pages/certification/components/vendors/renshe/multiBatchState'
 import { rensheDisplayValue } from '@/utils/renshe'
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
@@ -22,6 +22,30 @@ describe('renshe multi-project batch editor', () => {
     expect(rensheDisplayValue('form_data.eligibility_snapshot.effective_years', '11.906666')).toBe('11.91 年')
     const review = read('src/pages/certification/components/vendors/renshe/ApplicationReviewContent.tsx')
     expect(review).toContain('rensheDisplayValue(key, item)')
+  })
+
+  it('groups declaration type snapshots under one project and level for shared price and active state', () => {
+    const base = {
+      product_id: 7, product_code: 'RS-TEST', product_name: '信息安全管理员',
+      skill_level: '中级工', price_cents: 18000, sort_order: 0, is_active: true,
+      updated_at: '2026-12-22T00:00:00Z',
+    }
+    const rows = ['学历型', '工龄型', '复合型'].map((type, index) => ({
+      ...base, id: index + 1, config_id: 20 + index,
+      config: { application_types: [type] },
+    })) as CertificationPlanProject[]
+    const groups = groupPlanProjects(rows)
+    expect(groups).toHaveLength(1)
+    expect(groups[0].rows.map(row => row.config?.application_types[0])).toEqual(['学历型', '工龄型', '复合型'])
+    expect(groups[0].price_cents).toBe(18000)
+    expect(groups[0].is_active).toBe(true)
+  })
+
+  it('creates a new single-project batch with multiple declaration types through the multi-batch endpoint', () => {
+    const source = read('src/pages/certification/components/vendors/renshe/BatchOverrides.tsx')
+    expect(source).toContain('singleProjectToMulti')
+    expect(source).toContain('createMultiBatch')
+    expect(source).toContain('groupPlanProjects(editingPlan?.projects ?? [])')
   })
 
   it('edits registration notice for single and multi batches', () => {

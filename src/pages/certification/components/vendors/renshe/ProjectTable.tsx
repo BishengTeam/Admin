@@ -15,8 +15,8 @@ import { ExportInstructions } from './ExportInstructions'
 const { Text } = Typography
 const STATUS = { draft: { label: '草稿', color: 'default' }, available: { label: '可用', color: 'success' }, disabled: { label: '已停用', color: 'default' } }
 const GRADUATED_RULE = 'related_major_graduated_degree_v1'
-type ProjectFormValues = RensheProjectWrite & { occupation_name?: string; application_type?: string }
-type ProjectSelection = Pick<ProjectFormValues, 'occupation_name' | 'skill_level' | 'application_type'>
+type ProjectFormValues = RensheProjectWrite & { occupation_name?: string; skill_level?: string }
+type ProjectSelection = Pick<ProjectFormValues, 'occupation_name' | 'skill_level'>
 
 function AdmissionRequirements({ requirements }: { requirements?: RensheCapabilities['admission_requirements'] }) {
   if (!requirements) return null
@@ -86,30 +86,26 @@ export default function ProjectTable() {
   const [commitmentTemplate, setCommitmentTemplate] = useState<RensheProject['config']['commitment_template']>(null)
   const [selection, setSelection] = useState<ProjectSelection>({})
   const [form] = Form.useForm<ProjectFormValues>()
-  const projectStatus = editing?.status ?? 'draft'
-  const { occupation_name: occupationName, skill_level: skillLevel, application_type: applicationType } = selection
+  const { occupation_name: occupationName, skill_level: skillLevel } = selection
   const programs = capabilities?.combinations ?? capabilities?.supported_programs?.map(item => ({ ...item, export_instructions: capabilities?.export_instructions, application_type: item.config.application_types[0], adapted: true, adaptation_status: '已适配', missing: [] as string[], selection_id: item.config.selection_id, occupation_title: item.occupation_name })) ?? []
-  const selectedProgram = programs.find(item => item.occupation_name === occupationName && item.skill_level === skillLevel && item.application_type === applicationType)
-  const activeConfig = selectedProgram?.config
-  const requirements = selectedProgram?.admission_requirements
-  const pendingRequirements = requirements?.rule_profile?.adapted === false
-  const graduated = [GRADUATED_RULE, 'documented_employment_v1', 'level_five_employment_v1', 'level_three_v1'].includes(activeConfig?.qualification_rule || '')
+  const levelPrograms = programs.filter(item => item.occupation_name === occupationName && item.skill_level === skillLevel)
+  const adaptedPrograms = levelPrograms.filter(item => item.adapted && item.selection_id)
+  const selectedPrograms = adaptedPrograms.length ? adaptedPrograms : levelPrograms
+  const primaryProgram = selectedPrograms[0]
+  const activeConfig = primaryProgram?.config
+  const pendingRequirements = primaryProgram?.admission_requirements?.rule_profile?.adapted === false
   const selectionLocked = readOnly || Boolean(editing?.batch_count)
   const occupationOptions = Array.from(new Map(programs.map(item => [item.occupation_name, { value: item.occupation_name, label: item.occupation_title === item.occupation_name ? item.occupation_name : `${item.occupation_title}／${item.occupation_name}` }])).values())
   const levelOptions = Array.from(new Map(programs.filter(item => item.occupation_name === occupationName).map(item => [item.skill_level, { value: item.skill_level, label: `${item.export_skill_level}／${item.skill_level}` }])).values())
-  const typeOptions = programs.filter(item => item.occupation_name === occupationName && item.skill_level === skillLevel).map(item => ({ value: item.application_type, label: item.application_type }))
-  const canEnable = Boolean(selectedProgram?.adapted && selectedProgram.selection_id)
+  const applicationTypes = Array.from(new Set(selectedPrograms.flatMap(item => item.config.application_types)))
+  const canEnable = Boolean(selectedPrograms.length && selectedPrograms.every(item => item.adapted && item.selection_id))
 
   const changeSelection = (patch: Partial<ProjectSelection>) => {
     const next = { ...selection, ...patch }
     const compatible = programs.filter(item => item.occupation_name === next.occupation_name)
     if (next.skill_level && !compatible.some(item => item.skill_level === next.skill_level)) {
       next.skill_level = undefined
-      next.application_type = undefined
-      message.info('职业已变化，请重新选择适用等级和申报类型')
-    } else if (next.application_type && !compatible.some(item => item.skill_level === next.skill_level && item.application_type === next.application_type)) {
-      next.application_type = undefined
-      message.info('原申报类型不适用于当前选择，请重新选择')
+      message.info('职业已变化，请重新选择适用技能等级')
     }
     // Update the form and dependent controls from the same selection event.
     // Modal field registration must not determine whether the next control unlocks.
@@ -134,17 +130,17 @@ export default function ProjectTable() {
     setSaveError(undefined)
     setReadOnly(view || !canWrite)
     form.resetFields()
+    const itemOccupation = item?.options?.[0]?.config.occupation_name || item?.config.occupation_name
+    const itemSkillLevel = item?.options?.[0]?.skill_level || item?.config.skill_level
     setSelection(item ? {
-      occupation_name: item.config.occupation_name,
-      skill_level: item.config.skill_level,
-      application_type: item.config.application_types[0],
+      occupation_name: itemOccupation,
+      skill_level: itemSkillLevel,
     } : {})
     setCommitmentTemplate(item?.commitment_template ?? item?.config.commitment_template ?? item?.config.reporting_policy?.commitment_template ?? null)
     form.setFieldsValue(item ? {
       chinese_name: item.chinese_name, description: item.description, home_cover_url: item.home_cover_url,
       status: item.status, expected_version: item.version || undefined,
-      occupation_name: item.config.occupation_name, skill_level: item.config.skill_level,
-      application_type: item.config.application_types[0],
+      occupation_name: itemOccupation, skill_level: itemSkillLevel,
     } : { status: 'draft' })
     setOpen(true)
   }
@@ -154,19 +150,15 @@ export default function ProjectTable() {
     try { await form.validateFields(); values = form.getFieldsValue(true) } catch { return }
     setSaving(true)
     try {
-      if (!selectedProgram?.selection_id) {
-        setSaveError('请选择有资料依据的职业／工种、技能等级和申报类型')
+      if (!selectedPrograms.length || selectedPrograms.some(item => !item.selection_id)) {
+        setSaveError('请选择有资料依据的职业／工种和技能等级')
         return
       }
       if (targetStatus === 'available' && !canEnable) { setSaveError('该组合尚未适配，仅可保存草稿'); return }
-      if (graduated && targetStatus === 'available' && !commitmentTemplate) {
-        setSaveError('请先保存草稿，再前往文档管理配置承诺书模板')
-        return
-      }
       const payload = {
         chinese_name: values.chinese_name, description: values.description,
         home_cover_url: values.home_cover_url, status: targetStatus,
-        selection_id: selectedProgram.selection_id,
+        selection_ids: selectedPrograms.map(item => item.selection_id!),
         expected_version: editing?.version || undefined,
       }
       const result = editing ? await rensheService.updateProject(editing.id, payload) : await rensheService.createProject(payload)
@@ -189,7 +181,7 @@ export default function ProjectTable() {
   const columns: ColumnsType<RensheProject> = [
     { title: '项目名称', dataIndex: 'chinese_name', ellipsis: true, render: (name, item) => <Space direction='vertical' size={0}><Button type='link' style={{ padding: 0 }} onClick={() => edit(item, true)}>{name}</Button>{Boolean(item.review_notices?.length) && <Text type='warning'>名称与实际组合待核查</Text>}</Space> },
     { title: '职业／工种', render: (_, item) => item.config.occupation_name || <Text type='secondary'>待配置</Text> },
-    { title: '技能等级', width: 120, render: (_, item) => item.config.skill_level || '待配置' },
+    { title: '技能等级', width: 120, render: (_, item) => Array.from(new Set((item.options?.length ? item.options : [item.config]).map(option => option.skill_level || '').filter(Boolean))).join('、') || '待配置' },
     { title: '配置状态', width: 150, render: (_, item) => <Space direction='vertical' size={0}><Tag color={STATUS[item.status].color}>{STATUS[item.status].label}</Tag>{item.validation_errors.length > 0 && <Text type='warning'>配置待完善</Text>}</Space> },
     { title: '批次数量', width: 110, render: (_, item) => <Button type='link' onClick={() => goBatches(item)}>{item.batch_count}</Button> },
     { title: '操作', width: 280, render: (_, item) => <Space size={0}>
@@ -213,18 +205,17 @@ export default function ProjectTable() {
     <Form.Item name='skill_level' label='技能等级' extra={!selectionLocked && (!occupationName ? '请先在上方选择职业／工种，随后可选择该职业的适用等级。' : !levelOptions.length ? '该职业暂无可用等级，请重新加载报考选项。' : undefined)} rules={[{ required: true, message: '请选择该职业支持的技能等级' }]}>
       <Select placeholder={occupationName ? '请选择技能等级' : '请先选择职业／工种'} notFoundContent='该职业暂无可用等级，请重新加载报考选项' options={levelOptions} disabled={selectionLocked || !occupationName} onChange={value => changeSelection({ skill_level: value })} />
     </Form.Item>
-    <Form.Item name='application_type' label='申报类型' extra={!selectionLocked && (!occupationName ? '先选择职业／工种和技能等级，再选择申报类型。' : !skillLevel ? '请先选择技能等级，随后可选择对应申报类型。' : !typeOptions.length ? '当前组合暂无可用申报类型，请重新加载报考选项。' : undefined)} rules={[{ required: true, message: '请选择该职业和等级对应的申报类型' }]}><Select placeholder={!occupationName ? '请先选择职业／工种和技能等级' : !skillLevel ? '请先选择技能等级' : '请选择申报类型'} notFoundContent='当前组合暂无可用申报类型，请重新加载报考选项' options={typeOptions} disabled={selectionLocked || !skillLevel} onChange={value => changeSelection({ application_type: value })} /></Form.Item>
-    {selectedProgram && !selectedProgram.adapted && <Alert type='warning' showIcon message={`${selectedProgram.adaptation_status || '待适配'}，仅可保存草稿`} description={selectedProgram.missing.join('；')} style={{ marginBottom: 16 }} />}
-    {graduated && !commitmentTemplate && <Alert type='warning' showIcon message='缺少承诺书模板，仅可保存草稿' style={{ marginBottom: 16 }} />}
+    {skillLevel && selectedPrograms.length > 0 && <Typography.Paragraph type='secondary'>考生报名时自行选择申报类型；本等级当前自动开放：{applicationTypes.join('、') || '待适配'}。</Typography.Paragraph>}
+    {primaryProgram && !primaryProgram.adapted && <Alert type='warning' showIcon message={`${primaryProgram.adaptation_status || '待适配'}，仅可保存草稿`} description={primaryProgram.missing.join('；')} style={{ marginBottom: 16 }} />}
     {activeConfig && <Typography.Paragraph type='secondary'>职业代码：{activeConfig.occupation_code}；等级导出值：{activeConfig.export_skill_level}（系统自动带入）</Typography.Paragraph>}
     <Divider orientation='left' orientationMargin={0}>展示信息</Divider>
     <Form.Item name='chinese_name' label='项目名称' rules={[{ required: true, whitespace: true, message: '请输入项目名称' }]}><Input maxLength={128} placeholder='请输入产品名称，不影响实际报考组合' /></Form.Item>
     <Form.Item name='description' label='项目介绍'><Input.TextArea rows={3} maxLength={512} showCount /></Form.Item>
     <Form.Item name='home_cover_url' label='产品封面'>{readOnly ? (editing?.home_cover_url ? <img src={editing.home_cover_url} alt='产品封面' style={{ maxWidth: '100%', maxHeight: 180 }} /> : <Text type='secondary'>未上传封面</Text>) : <ImageUpload crop={{ width: 1404, height: 640, title: '产品封面', fixed: true }} hint='产品封面；固定裁剪输出 1404 × 640 px。' />}</Form.Item>
     <Divider orientation='left' orientationMargin={0}>承诺书模板</Divider>
-    <Typography.Paragraph type='secondary'>承诺书空白模板统一在文档管理维护，供考生下载、亲笔签名并按手印后回传。</Typography.Paragraph>
+    <Typography.Paragraph type='secondary'>承诺书空白模板为可选配置，不影响保存并启用；统一在文档管理维护，供考生下载、亲笔签名并按手印后回传。</Typography.Paragraph>
     <Space direction='vertical' size={8} style={{ marginBottom: 16 }}>
-      <Text>{commitmentTemplate?.original_filename || commitmentTemplate?.filename || '未配置承诺书模板'}</Text>
+      <Text>{commitmentTemplate?.original_filename || commitmentTemplate?.filename || '未配置承诺书模板（可选）'}</Text>
       {commitmentTemplate && <Text type='secondary'>{commitmentTemplate.filename.endsWith('.docx') ? 'DOCX' : 'PDF'} · {commitmentTemplate.size_bytes != null ? formatBytes(commitmentTemplate.size_bytes) : '大小暂无'}</Text>}
       {canManageTemplates && canOpenDocuments && (editing ? <Link to={`/admin/content/documents?renshe_product_id=${editing.id}`} target='_blank' rel='noopener noreferrer'>前往文档管理</Link> : <Text type='secondary'>请先保存产品草稿，再到文档管理选择该产品维护模板。</Text>)}
     </Space>
@@ -233,8 +224,29 @@ export default function ProjectTable() {
       bordered={false}
       defaultActiveKey={['requirements', 'export']}
       items={[
-        { key: 'requirements', label: '报考要求（只读）', children: <><Typography.Paragraph type='warning'>{pendingRequirements ? '拟适配要求：以下按资料展示，尚不能启用招生。' : ''}</Typography.Paragraph><AdmissionRequirements requirements={requirements} /></> },
-        { key: 'export', label: '导出说明', children: activeConfig?.qualification_rule === 'unadapted' ? <Alert type='warning' showIcon message='该组合的导出取值、字典及附件规则尚未适配，不能套用其他产品的文件树。' /> : activeConfig ? <ExportInstructions instructions={(selectedProgram?.export_instructions ?? capabilities?.export_instructions) ?? undefined} required={graduated && projectStatus === 'available'} readOnly={readOnly} commitmentTemplate={commitmentTemplate} onCommitmentTemplateChange={setCommitmentTemplate} showCommitment={false} /> : <Text type='secondary'>选择完整报考组合后显示对应导出说明。</Text> },
+        {
+          key: 'requirements',
+          label: '报考要求（只读）',
+          children: selectedPrograms.length ? <>
+            <Typography.Paragraph type='warning'>{pendingRequirements ? '拟适配要求：以下按资料展示，尚不能启用招生。' : ''}</Typography.Paragraph>
+            {selectedPrograms.map((program, index) => <section key={`${program.selection_id}-${index}`}>
+              {selectedPrograms.length > 1 && <Typography.Title level={5}>{program.application_type}</Typography.Title>}
+              <AdmissionRequirements requirements={program.admission_requirements} />
+            </section>)}
+          </> : <Text type='secondary'>选择职业／工种和技能等级后显示对应报考要求。</Text>,
+        },
+        {
+          key: 'export',
+          label: '导出说明',
+          children: selectedPrograms.length ? (selectedPrograms.every(program => program.config.qualification_rule === 'unadapted')
+            ? <Alert type='warning' showIcon message='该组合的导出取值、字典及附件规则尚未适配，不能套用其他产品的文件树。' />
+            : selectedPrograms.map((program, index) => <section key={`${program.selection_id}-${index}`}>
+              {selectedPrograms.length > 1 && <Typography.Title level={5}>{program.application_type}</Typography.Title>}
+              {program.config.qualification_rule === 'unadapted'
+                ? <Alert type='warning' showIcon message='该组合的导出取值、字典及附件规则尚未适配，不能套用其他产品的文件树。' />
+                : <ExportInstructions instructions={(program.export_instructions ?? capabilities?.export_instructions) ?? undefined} required={false} readOnly={readOnly} commitmentTemplate={commitmentTemplate} onCommitmentTemplateChange={setCommitmentTemplate} showCommitment={false} />}
+            </section>)) : <Text type='secondary'>选择完整报考组合后显示对应导出说明。</Text>,
+        },
       ]}
     />
   </>
@@ -250,7 +262,7 @@ export default function ProjectTable() {
       <Text type='secondary'>共 {items.length} 个项目</Text>
     </div>
     <Table rowKey='id' columns={columns} dataSource={items.filter(item => (!status || item.status === status) && `${item.chinese_name}${item.config.occupation_name}`.includes(keyword.trim()))} loading={loading} scroll={{ x: 1100 }} size='middle' pagination={{ pageSize: 20, showSizeChanger: true, pageSizeOptions: PAGE_SIZE_OPTIONS, showTotal: total => `共 ${total} 条` }} />
-    <Modal title={<Space><SafetyCertificateOutlined style={{ color: '#1677ff' }} /><span>{readOnly ? '查看报考项目' : editing ? '编辑报考项目' : '新增人社报考项目'}</span></Space>} open={open} onCancel={() => setOpen(false)} width={760} styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto', paddingRight: 8 } }} destroyOnClose footer={readOnly ? <Button onClick={() => setOpen(false)}>关闭</Button> : <Space><Button onClick={() => setOpen(false)}>取消</Button><Button loading={saving} onClick={() => void save('draft')}>保存草稿</Button><Button type='primary' loading={saving} disabled={!canEnable || (graduated && !commitmentTemplate)} onClick={() => void save('available')}>保存并启用</Button></Space>}>
+    <Modal title={<Space><SafetyCertificateOutlined style={{ color: '#1677ff' }} /><span>{readOnly ? '查看报考项目' : editing ? '编辑报考项目' : '新增人社报考项目'}</span></Space>} open={open} onCancel={() => setOpen(false)} width={760} styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto', paddingRight: 8 } }} destroyOnClose footer={readOnly ? <Button onClick={() => setOpen(false)}>关闭</Button> : <Space><Button onClick={() => setOpen(false)}>取消</Button><Button loading={saving} onClick={() => void save('draft')}>保存草稿</Button><Button type='primary' loading={saving} disabled={!canEnable} onClick={() => void save('available')}>保存并启用</Button></Space>}>
       <Form form={form} layout='vertical' disabled={readOnly} style={{ marginTop: 20 }} requiredMark='optional' preserve>
         {editing?.review_notices?.map(item => <Alert key={item} type='warning' showIcon message={item} style={{ marginBottom: 12 }} />)}
         {saveError && <Alert type='error' showIcon message={saveError} style={{ marginBottom: 16 }} />}
