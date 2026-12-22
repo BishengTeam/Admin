@@ -70,7 +70,7 @@ export default function EnrollmentNoticeTab({ type }: { type: CertType }) {
           <Space><Button icon={<PlusOutlined />} disabled={fields.length >= 50} onClick={() => { add({ type: 'text', text: '', url: '', caption: '' }); dirty.current = true }}>添加文字</Button><Button icon={<PlusOutlined />} disabled={fields.length >= 50} onClick={() => { add({ type: 'image', text: '', url: '', caption: '' }); dirty.current = true }}>添加图片</Button></Space>
         </>}</Form.List>
         <Divider orientation='left'>报名咨询联系方式</Divider>
-        <Typography.Paragraph type='secondary'>{scope ? '本批次未填写的联系方式沿用认证通用设置。' : '报名提交后向考生展示；咨询群继续在批次管理中维护，沿用核账后的准入规则。'}</Typography.Paragraph>
+        <Typography.Paragraph type='secondary'>{scope ? '本批次未填写的联系方式沿用认证通用设置。' : '报名提交后向考生展示；负责老师微信继续在批次管理中维护，沿用核账后的准入规则。'}</Typography.Paragraph>
         <Form.Item name='contact_name' label='管理员姓名'><Input maxLength={64} /></Form.Item>
         <Form.Item name='contact_phone' label='联系电话'><Input maxLength={32} /></Form.Item>
         <Form.Item name='contact_wechat' label='联系微信'><Input maxLength={64} /></Form.Item>

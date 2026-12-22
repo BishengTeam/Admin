@@ -15,7 +15,7 @@ import { userService } from '@/services/users'
 import { USER_STATUS_MAP } from '@/core/constants'
 import { formatDate, formatPhone } from '@/utils/format'
 import { downloadBlob } from '@/utils/download'
-import type { User, UserFilter, UserDetail, UserProfileDetail, UserOrderSummary, UserConversationSummary, UserReviewSummary } from '@/types/user'
+import type { User, UserFilter, UserDetail, UserProfileDetail, UserOrderSummary, UserConversationSummary, UserReviewSummary, UserRealnameInfo } from '@/types/user'
 import { LEVEL2_STATUS_MAP } from '@/types/user'
 import UserDetailDrawer from './components/UserDetailDrawer'
 import ReviewRecordsTab from './components/ReviewRecordsTab'
@@ -42,7 +42,7 @@ function mapProfileToDetail(
   if (flat.user_type || flat.real_name) {
     detail.realname = {
       user_id: flat.id,
-      user_type: 'student',
+      user_type: (flat.user_type || 'student') as UserRealnameInfo['user_type'],
       last_name_zh: flat.last_name_zh,
       first_name_zh: flat.first_name_zh,
       last_name_en: flat.last_name_en,

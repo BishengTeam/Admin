@@ -109,7 +109,7 @@ export interface UserProfile {
 /** 对应 user_realname 表 */
 export interface UserRealnameInfo {
   user_id: number
-  user_type: 'student'
+  user_type: 'student' | 'enterprise' | 'social'
   last_name_zh: string | null
   first_name_zh: string | null
   last_name_en: string | null

@@ -675,7 +675,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
           </Button>
           {canWrite && !['cancelled', 'archived'].includes(plan.status) && (
             <Button type='link' size='small' onClick={() => setConsultationPlan(plan)}>
-              咨询群
+              负责老师微信
             </Button>
           )}
           {canWrite && plan.status === 'draft' && (

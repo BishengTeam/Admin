@@ -80,7 +80,7 @@ export interface RensheProject {
   chinese_name: string
   description: string | null
   home_cover_url: string | null
-  status: 'draft' | 'available' | 'disabled'
+  status: 'draft' | 'available' | 'disabled' | 'archived'
   config_id: number | null
   version: number
   config: RensheProjectConfig

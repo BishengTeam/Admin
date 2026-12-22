@@ -675,7 +675,7 @@ export default function NispBatchOverrides() {
               size='small'
               onClick={() => setQrcodeBatch(row)}
             >
-              咨询群码
+              负责老师微信
             </Button>
             {menuItems.length > 0 && <Dropdown
               trigger={['click']}

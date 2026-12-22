@@ -4,9 +4,8 @@ export interface ConsultationGroupConfig {
   plan_id: number
   qrcode_url?: string
   join_instructions?: string | null
-  expires_at?: string | null
   version: number
-  status: 'configured' | 'expired' | 'not_configured'
+  status: 'configured' | 'not_configured'
   updated_by?: number | null
   updated_at?: string
 }
@@ -14,7 +13,6 @@ export interface ConsultationGroupConfig {
 export interface ConsultationGroupUpdatePayload {
   qrcode_url?: string | null
   join_instructions?: string | null
-  expires_at?: string | null
   version: number
 }
 

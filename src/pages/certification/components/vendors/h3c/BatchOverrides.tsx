@@ -479,7 +479,7 @@ export default function BatchOverrides(_props: { type: CertType; productCode: st
         const menuItems = [
           !['cancelled', 'archived'].includes(row.status) && {
             key: 'consultation',
-            label: '咨询群配置',
+            label: '负责老师微信',
           },
           row.status === 'draft' && { key: 'edit', label: '编辑批次' },
           row.status === 'draft' && { key: 'publish', label: '发布批次' },

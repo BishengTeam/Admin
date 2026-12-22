@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space,
+  Button, Card, Checkbox, Form, Input, InputNumber, Modal, Popconfirm, Select, Space,
   Table, Tag, Tooltip, Typography, Upload, message,
 } from 'antd'
 import { DeleteOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
@@ -29,10 +29,10 @@ const VENDOR_LABELS: Record<string, string> = {
   h3c: 'H3C', nisp: 'NISP', renshe: '职业技能等级认证', sangfor: '深信服',
 }
 
-function scopeLabel(item: Attachment) {
+function scopeLabel(item: Attachment, vendor: string) {
   if (item.plan_id) return <Tag color='blue'>批次 #{item.plan_id}</Tag>
   if (item.schedule_id) return <Tag color='purple'>考场 #{item.schedule_id}</Tag>
-  return <Tag>厂商级</Tag>
+  return <Tag>{vendor === 'renshe' ? '附件库' : '厂商级'}</Tag>
 }
 
 function formatSize(size: number | null) {
@@ -50,6 +50,9 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
   const [saving, setSaving] = useState(false)
   const [plans, setPlans] = useState<Option[]>([])
   const [schedules, setSchedules] = useState<Option[]>([])
+  const [batchId, setBatchId] = useState<number | null>(null)
+  const [selectedUrls, setSelectedUrls] = useState<string[]>([])
+  const [savingBatch, setSavingBatch] = useState(false)
   const [form] = Form.useForm()
   const scope = Form.useWatch('scope', form) as string | undefined
 
@@ -111,6 +114,48 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
 
   useEffect(() => { void load() }, [load])
   useEffect(() => { void loadOptions() }, [loadOptions])
+  useEffect(() => {
+    if (vendor !== 'renshe' || !batchId) { setSelectedUrls([]); return }
+    setSelectedUrls(rows.filter(item => item.plan_id === batchId).map(item => item.file_url))
+  }, [batchId, rows, vendor])
+
+  const library = rows.filter(item => !item.plan_id && !item.schedule_id)
+  const batchOptionsForSelect = useMemo(() => {
+    const byUrl = new Map<string, Attachment>()
+    library.forEach(item => byUrl.set(item.file_url, item))
+    rows.filter(item => item.plan_id === batchId).forEach(item => {
+      if (!byUrl.has(item.file_url)) byUrl.set(item.file_url, item)
+    })
+    return [...byUrl.values()]
+  }, [batchId, library, rows])
+
+  const saveBatchAttachments = async () => {
+    if (!batchId || savingBatch) return
+    setSavingBatch(true)
+    try {
+      const current = rows.filter(item => item.plan_id === batchId)
+      const existingUrls = new Set(current.map(item => item.file_url))
+      for (const item of batchOptionsForSelect) {
+        const checked = selectedUrls.includes(item.file_url)
+        if (checked && !existingUrls.has(item.file_url)) {
+          await request.post('/admin/cert-attachments', {
+            vendor, plan_id: batchId, title: item.title, file_url: item.file_url,
+            file_size: item.file_size, sort_order: item.sort_order,
+          })
+        }
+      }
+      const wanted = new Set(selectedUrls)
+      for (const item of current) {
+        if (!wanted.has(item.file_url)) await request.delete(`/admin/cert-attachments/${item.id}`)
+      }
+      message.success('本批次附件已保存')
+      await load()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '批次附件保存失败')
+    } finally {
+      setSavingBatch(false)
+    }
+  }
 
   const openCreate = () => {
     form.resetFields()
@@ -132,8 +177,9 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
         file_url: values.file.url,
         file_size: values.file.size ?? null,
         sort_order: values.sort_order ?? 0,
-        plan_id: values.scope === 'plan' ? values.plan_id : null,
-        schedule_id: values.scope === 'schedule' ? values.schedule_id : null,
+        // 人社附件先进入附件库，再由“批次附件配置”勾选到具体批次。
+        plan_id: vendor !== 'renshe' && values.scope === 'plan' ? values.plan_id : null,
+        schedule_id: vendor !== 'renshe' && values.scope === 'schedule' ? values.schedule_id : null,
       })
       message.success('附件已添加')
       setOpen(false)
@@ -147,7 +193,7 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
 
   const columns = useMemo(() => [
     { title: '标题', dataIndex: 'title', ellipsis: true },
-    { title: '作用域', width: 130, render: (_: unknown, item: Attachment) => scopeLabel(item) },
+    { title: '作用域', width: 130, render: (_: unknown, item: Attachment) => scopeLabel(item, vendor) },
     {
       title: '文件',
       render: (_: unknown, item: Attachment) => (
@@ -182,9 +228,41 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
 
   return (
     <Card>
+      {vendor === 'renshe' && (
+        <Card size='small' title='批次附件配置' style={{ marginBottom: 16 }}>
+          <Space direction='vertical' style={{ width: '100%' }} size={12}>
+            <Typography.Paragraph type='secondary' style={{ marginBottom: 0 }}>
+              人社报名须知不再默认继承附件库。请选择批次并勾选本批次需要展示给考生的附件；未勾选的附件不会在该批次报名须知出现。
+            </Typography.Paragraph>
+            <Select
+              style={{ width: 420, maxWidth: '100%' }}
+              placeholder='选择批次'
+              showSearch
+              optionFilterProp='label'
+              value={batchId ?? undefined}
+              options={plans}
+              onChange={value => setBatchId(Number(value))}
+            />
+            {batchId && (batchOptionsForSelect.length > 0 ? (
+              <>
+                <Checkbox.Group value={selectedUrls} onChange={values => setSelectedUrls(values.map(String))}>
+                  <Space direction='vertical'>
+                    {batchOptionsForSelect.map(item => (
+                      <Checkbox key={item.file_url} value={item.file_url}>{item.title}</Checkbox>
+                    ))}
+                  </Space>
+                </Checkbox.Group>
+                <Button type='primary' loading={savingBatch} onClick={() => void saveBatchAttachments()}>保存本批次附件</Button>
+              </>
+            ) : (
+              <Typography.Text type='secondary'>附件库暂无附件，请先在下方新增附件。</Typography.Text>
+            ))}
+          </Space>
+        </Card>
+      )}
       <Space style={{ marginBottom: 16 }} wrap>
         <Button icon={<ReloadOutlined />} onClick={() => void load()}>刷新</Button>
-        <Button type='primary' onClick={openCreate}>新增附件</Button>
+        <Button type='primary' onClick={openCreate}>{vendor === 'renshe' ? '新增附件库文件' : '新增附件'}</Button>
         <Tag color='blue'>{VENDOR_LABELS[vendor] ?? vendor}</Tag>
       </Space>
       <Table
@@ -205,15 +283,18 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
         destroyOnHidden
       >
         <Form form={form} layout='vertical'>
-          <Form.Item name='scope' label='作用域' rules={[{ required: true }]}>
-            <Select options={[
-              { value: 'vendor', label: '厂商级（报名与预约都展示）' },
-              { value: 'plan', label: '批次级（报名阶段）' },
-              ...(['h3c', 'sangfor'].includes(vendor)
-                ? [{ value: 'schedule', label: '考场级（预约阶段）' }]
-                : []),
-            ]} />
-          </Form.Item>
+          {vendor !== 'renshe' && (
+            <Form.Item name='scope' label='作用域' rules={[{ required: true }]}>
+              <Select options={[
+                { value: 'vendor', label: '厂商级（报名与预约都展示）' },
+                { value: 'plan', label: '批次级（报名阶段）' },
+                ...(['h3c', 'sangfor'].includes(vendor)
+                  ? [{ value: 'schedule', label: '考场级（预约阶段）' }]
+                  : []),
+              ]} />
+            </Form.Item>
+          )}
+          {vendor === 'renshe' && <Typography.Paragraph type='secondary' style={{ marginBottom: 16 }}>人社附件统一进入附件库，保存后在上方“批次附件配置”中勾选到批次，不默认展示。</Typography.Paragraph>}
           {vendor === 'nisp' && scope === 'vendor' && (
             <Typography.Paragraph type='secondary' style={{ marginTop: -8 }}>
               NISP 一级与二级共用厂商级附件。若仅二级需要，请改为「批次级」并选择 NISP 二级批次。

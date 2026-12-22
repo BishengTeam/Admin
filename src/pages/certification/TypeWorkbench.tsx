@@ -99,7 +99,7 @@ export default function TypeWorkbench({ type: typeProp }: { type?: string }) {
   }
 
   return (
-    <PageContainer title={`${meta.label}认证`}>
+    <PageContainer title={type === 'renshe' ? '职业技能等级认证' : `${meta.label}认证`}>
       {tabs.length === 0 ? (
         <Text type='secondary'>当前账号没有该厂商的访问权限</Text>
       ) : (

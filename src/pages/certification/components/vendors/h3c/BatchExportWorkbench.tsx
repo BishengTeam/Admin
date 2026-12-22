@@ -756,7 +756,7 @@ export default function BatchExportWorkbench() {
       extra={(
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={goBack}>返回批次列表</Button>
-          <Button onClick={() => setConsultationOpen(true)}>咨询群</Button>
+          <Button onClick={() => setConsultationOpen(true)}>负责老师微信</Button>
           <Button icon={<ReloadOutlined />} onClick={() => { registrations.refresh(); exportJobs.refresh() }}>刷新</Button>
         </Space>
       )}

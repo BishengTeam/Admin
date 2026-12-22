@@ -137,11 +137,12 @@ export const RENSHE_FIELD_LABELS: Record<string, string> = {
   skill_certificate: '技能证书', title_certificate: '职称证书', contact_phone: '联系电话', phone: '手机号',
   email: '邮箱', mailing_address: '通讯地址', as_of: '工作年限核算基准日', age_as_of: '年龄核算基准日',
   required_years: '所需职业年限', effective_years: '有效职业年限', application_condition: '申报条件',
+  social_security_type: '社保缴费类型', appraisal_type: '鉴定分类',
 }
 const EDUCATION_NAMES: Record<string, string> = { primary: '小学', junior_high: '初中', senior_high: '高中', secondary_vocational: '中专', technical_school: '技校', vocational_high: '职高', higher_vocational: '高职', associate: '大专', bachelor: '大学本科', master: '硕士', doctorate: '博士', other: '其他' }
 const REVIEW_ENUMS: Record<string, Record<string, string>> = {
   level: { primary: '初级', '初级': '初级' },
-  user_type: { student: '学生', enterprise: '企业人员', social: '社会人员' },
+  user_type: { student: '院校学生', enterprise: '企业职工', social: '社会人员' },
   gender: { male: '男', female: '女', '男': '男', '女': '女' },
   education: EDUCATION_NAMES, cultural_education: EDUCATION_NAMES,
   institution_type: { technical: '技工院校', vocational: '职业院校', general_higher: '普通高等学校' },

@@ -423,7 +423,7 @@ export default function RensheBatchWorkbench() {
             void refreshJobs()
             void loadPlan()
           }}>刷新</Button>
-          <Button onClick={() => setConsultationOpen(true)}>咨询群</Button>
+          <Button onClick={() => setConsultationOpen(true)}>负责老师微信</Button>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/admin/certification/renshe')}>返回批次</Button>
         </Space>
       )}

@@ -13,7 +13,7 @@ import { formatBytes } from '@/utils/renshe'
 import { ExportInstructions } from './ExportInstructions'
 
 const { Text } = Typography
-const STATUS = { draft: { label: '草稿', color: 'default' }, available: { label: '可用', color: 'success' }, disabled: { label: '已停用', color: 'default' } }
+const STATUS: Record<string, { label: string; color: string }> = { draft: { label: '草稿', color: 'default' }, available: { label: '可用', color: 'success' }, disabled: { label: '已停用', color: 'default' }, archived: { label: '已归档', color: 'default' } }
 const GRADUATED_RULE = 'related_major_graduated_degree_v1'
 type ProjectFormValues = RensheProjectWrite & { occupation_name?: string; skill_level?: string }
 type ProjectSelection = Pick<ProjectFormValues, 'occupation_name' | 'skill_level'>
@@ -192,7 +192,7 @@ export default function ProjectTable() {
         await rensheService.updateProject(item.id, { chinese_name: item.chinese_name, description: item.description, home_cover_url: item.home_cover_url, status: 'disabled', expected_version: item.version })
         message.success('项目已停用')
       })}>停用</ConfirmButton>}
-      {canWrite && item.status === 'draft' && item.batch_count === 0 && <ConfirmButton type='link' size='small' danger title='删除草稿项目' description='确认删除这个尚无批次引用的草稿项目？' onConfirm={() => mutateProject(() => rensheService.deleteProject(item.id))}>删除</ConfirmButton>}
+      {canWrite && (item.status === 'disabled' || (item.status === 'draft' && item.batch_count === 0)) && <ConfirmButton type='link' size='small' danger title={item.status === 'disabled' ? '删除已停用项目' : '删除草稿项目'} description={item.status === 'disabled' ? '删除后将从项目列表移除/归档；已有批次、报名、订单等历史数据保留。' : '确认删除这个尚无批次引用的草稿项目？'} onConfirm={() => mutateProject(() => rensheService.deleteProject(item.id))}>删除</ConfirmButton>}
     </Space> },
   ]
 
