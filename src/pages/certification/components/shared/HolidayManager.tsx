@@ -135,7 +135,7 @@ export default function HolidayManager() {
       />
       <Space style={{ marginTop: 12 }}>
         <Tag color='orange'>提示</Tag>
-        <span style={{ color: '#5f6b7a' }}>假期仅用于 H3C 预约日期预览与人社批次保存提示，不影响已预约考生。</span>
+        <span style={{ color: '#5f6b7a' }}>假期仅用于 H3C 预约日期预览与职业技能等级认证批次保存提示，不影响已预约考生。</span>
       </Space>
     </Card>
   )

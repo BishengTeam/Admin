@@ -1,5 +1,5 @@
 import { http } from '@/core/request'
-import type { RensheProject, RensheProjectWrite, RensheCapabilities, RensheCommitmentTemplate } from '@/types/rensheProject'
+import type { RensheProject, RensheProjectWrite, RensheCapabilities, RensheCommitmentTemplate, RensheOccupation, RensheOccupationTemplates } from '@/types/rensheProject'
 import type { CertificationPlan } from '@/types/certification'
 import type { PageData } from '@/types/api'
 import type {
@@ -40,6 +40,11 @@ export const rensheService = {
     return http.post<RensheCommitmentTemplate>('/admin/cert-products/renshe/commitment-templates', data, { timeout: 60000 })
   },
   downloadCommitmentTemplate: (filename: string) => http.get<Blob>(`/admin/cert-products/renshe/commitment-templates/${encodeURIComponent(filename)}`, { responseType: 'blob' }),
+  listOccupations: () => http.get<RensheOccupation[]>('/admin/cert-products/renshe/occupations'),
+  occupationTemplates: () => http.get<RensheOccupationTemplates>('/admin/cert-products/renshe/occupation-templates'),
+  createOccupation: (data: Record<string, unknown>) => http.post<RensheOccupation>('/admin/cert-products/renshe/occupations', data),
+  updateOccupation: (id: number, data: Record<string, unknown>) => http.put<RensheOccupation>(`/admin/cert-products/renshe/occupations/${id}`, data),
+  deleteOccupation: (id: number) => http.delete<void>(`/admin/cert-products/renshe/occupations/${id}`),
   listProjects: () => http.get<RensheProject[]>('/admin/cert-products/renshe/projects'),
   projectCapabilities: () => http.get<RensheCapabilities>('/admin/cert-products/renshe/project-capabilities'),
   createProject: (data: RensheProjectWrite) => http.post<RensheProject>('/admin/cert-products/renshe/projects', data),

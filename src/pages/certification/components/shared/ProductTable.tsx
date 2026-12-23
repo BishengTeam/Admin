@@ -241,7 +241,7 @@ export default function ProductTable({ type }: ProductTableProps) {
         title={
           <Space>
             <SafetyCertificateOutlined style={{ color: typeMeta.color }} />
-            <span>{editingItem ? `编辑认证产品 · ${editingItem.code}` : `新增${typeMeta.label}认证产品`}</span>
+            <span>{editingItem ? `编辑认证产品 · ${editingItem.code}` : `新增${typeMeta.label.endsWith('认证') ? typeMeta.label : `${typeMeta.label}认证`}产品`}</span>
           </Space>
         }
         open={modalOpen}

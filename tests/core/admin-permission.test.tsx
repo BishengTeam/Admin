@@ -214,7 +214,7 @@ describe('fixed administrator role navigation', () => {
     expect(findBreadcrumb('certification/renshe/batches/12', adminRoutes, '', undefined)).toEqual([
       { title: '认证报名' },
       { title: '职业技能等级认证' },
-      { title: '人社批次工作台' },
+      { title: '职业技能等级认证批次工作台' },
     ])
     expect(findBreadcrumb(
       'certification/renshe/batches/12',

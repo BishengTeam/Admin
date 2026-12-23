@@ -111,7 +111,7 @@ export default function OfflineSettingsModal({ open, onClose }: { open: boolean;
       <Space className={styles.actions}><Button disabled={saving} onClick={onClose}>取消</Button><Button type='primary' loading={saving} disabled={!ready || loading} onClick={() => void save()}>保存设置</Button></Space>
     </div> : <Button onClick={onClose}>关闭</Button>}>
     <div ref={body} className={styles.body} aria-busy={loading || saving}>
-      <div className={styles.intro}><Typography.Paragraph>用于 H3C、NISP、人社等认证的线下付款。</Typography.Paragraph><Typography.Text type='secondary'>修改后用于新创建订单，已有订单保留创建时的收款信息和期限快照。联系方式为全局默认值，批次配置了联系人姓名、电话时，用户订单优先使用批次信息。</Typography.Text></div>
+      <div className={styles.intro}><Typography.Paragraph>用于 H3C、NISP、职业技能等级认证等业务的线下付款。</Typography.Paragraph><Typography.Text type='secondary'>修改后用于新创建订单，已有订单保留创建时的收款信息和期限快照。联系方式为全局默认值，批次配置了联系人姓名、电话时，用户订单优先使用批次信息。</Typography.Text></div>
       {!canRead && <Alert type='warning' message='暂无收款设置查看权限' />}
       {canRead && !canEdit && <Typography.Paragraph type='secondary'>当前仅可查看，修改银行收款设置需要超级管理员完成身份验证。</Typography.Paragraph>}
       {loading && <Typography.Paragraph role='status'>正在加载收款设置…</Typography.Paragraph>}

@@ -52,12 +52,12 @@ it('upload stays unbound; download uses the saved file; save targets one product
 it('confirms discard before changing products and cannot save the pending file on another product', async () => {
   const { container } = await open()
   await upload(container)
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: '人社产品' }))
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: '职业技能等级认证产品' }))
   fireEvent.click(await screen.findByText('乙产品 · 网络安全管理员／中级工', { selector: '.ant-select-item-option-content' }))
   expect(await screen.findByText(/当前上传的模板尚未保存/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '继续编辑' }))
   expect(screen.getByText('新空白模板.docx')).toBeTruthy()
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: '人社产品' }))
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: '职业技能等级认证产品' }))
   fireEvent.click(await screen.findByText('乙产品 · 网络安全管理员／中级工', { selector: '.ant-select-item-option-content' }))
   fireEvent.click(await screen.findByRole('button', { name: '放弃并切换' }))
   expect(await screen.findByText('尚未配置承诺书模板')).toBeTruthy()
@@ -82,7 +82,7 @@ it('keeps pending input and version on a save conflict, and requires explicit re
 it('hides the section without read permission and leaves read-only users unable to upload or save', async () => {
   mocks.permissions = ['document:read']
   const view = render(<MemoryRouter><RensheCommitmentTemplates /></MemoryRouter>)
-  expect(screen.queryByText('人社承诺书空白模板')).toBeNull()
+  expect(screen.queryByText('职业技能等级认证承诺书空白模板')).toBeNull()
   expect(mocks.list).not.toHaveBeenCalled()
   cleanup()
   mocks.permissions = ['content:read', 'content:list']

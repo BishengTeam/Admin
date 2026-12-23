@@ -41,9 +41,9 @@ export default function RensheCommitmentTemplates() {
       if (request !== sequence.current) return
       setProducts(items)
       const preferred = selected.current ?? (requested.current ? Number(requested.current) : undefined)
-      if (preferred && !items.some(item => item.id === preferred)) { setSelectedId(undefined); setSelectionError('未找到指定人社产品，请重新选择') }
+      if (preferred && !items.some(item => item.id === preferred)) { setSelectedId(undefined); setSelectionError('未找到指定职业技能等级认证产品，请重新选择') }
       else { setSelectedId(preferred || items[0]?.id); setSelectionError('') }
-    } catch (reason) { if (request === sequence.current) setLoadError(reason instanceof Error ? reason.message : '人社产品加载失败，请重试') }
+    } catch (reason) { if (request === sequence.current) setLoadError(reason instanceof Error ? reason.message : '职业技能等级认证产品加载失败，请重试') }
     finally { if (request === sequence.current) setLoading(false) }
   }, [canRead])
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function RensheCommitmentTemplates() {
     if (saving || uploading || id === selectedId) return
     const change = () => { setSelectedId(id); setPending(null); setSaveError(''); setSelectionError('') }
     if (!pending) change()
-    else confirmation.current = Modal.confirm({ title: '切换人社产品', content: '当前上传的模板尚未保存，切换将放弃本次绑定修改；已上传文件不会绑定到其他产品。', okText: '放弃并切换', cancelText: '继续编辑', onOk: change })
+    else confirmation.current = Modal.confirm({ title: '切换职业技能等级认证产品', content: '当前上传的模板尚未保存，切换将放弃本次绑定修改；已上传文件不会绑定到其他产品。', okText: '放弃并切换', cancelText: '继续编辑', onOk: change })
   }
   function refresh() {
     if (!pending) void load()
@@ -78,19 +78,19 @@ export default function RensheCommitmentTemplates() {
   if (!canRead) return null
   const shown = pending || current
   return <section className={styles.section} aria-labelledby='renshe-commitment-heading'>
-    <div className={styles.sectionHeader}><span id='renshe-commitment-heading'>人社承诺书空白模板</span><Button icon={<ReloadOutlined />} disabled={saving || uploading} loading={loading} onClick={refresh}>刷新产品</Button></div>
+    <div className={styles.sectionHeader}><span id='renshe-commitment-heading'>职业技能等级认证承诺书空白模板</span><Button icon={<ReloadOutlined />} disabled={saving || uploading} loading={loading} onClick={refresh}>刷新产品</Button></div>
     <Typography.Paragraph type='secondary'>此处维护供考生下载填写的空白承诺书。考生需亲笔签名、按手印后上传报名材料。</Typography.Paragraph>
-    {loadError && <Alert type='error' message='人社产品加载失败' description={loadError} action={<Button onClick={refresh}>重新加载</Button>} style={{ marginBottom: 16 }} />}
+    {loadError && <Alert type='error' message='职业技能等级认证产品加载失败' description={loadError} action={<Button onClick={refresh}>重新加载</Button>} style={{ marginBottom: 16 }} />}
     <Spin spinning={loading}>
-      <Select aria-label='人社产品' showSearch optionFilterProp='label' placeholder='请选择人社产品' value={selectedId} disabled={saving || uploading || loading || !!loadError}
+      <Select aria-label='职业技能等级认证产品' showSearch optionFilterProp='label' placeholder='请选择职业技能等级认证产品' value={selectedId} disabled={saving || uploading || loading || !!loadError}
         style={{ width: '100%', maxWidth: 480, marginBottom: 16 }} options={products.map(item => ({ value: item.id, label: `${item.chinese_name} · ${item.config.occupation_name}／${item.config.skill_level}` }))} onChange={switchProduct} />
       {selectionError && <Typography.Paragraph type='danger'>{selectionError}</Typography.Paragraph>}
-      {!loading && !products.length && !loadError && <Empty description='暂无人社产品，请先创建并保存产品草稿' />}
+      {!loading && !products.length && !loadError && <Empty description='暂无职业技能等级认证产品，请先创建并保存产品草稿' />}
       {product && <article className={`${styles.documentCard} ${styles.templateCard}`}>
         <Space wrap align='start'>
           {shown?.filename.toLowerCase().endsWith('.docx') ? <FileWordOutlined className={styles.templateIcon} /> : <FilePdfOutlined className={styles.templateIcon} />}
           <Space direction='vertical' style={{ minWidth: 0, maxWidth: '100%' }}>
-            <Space wrap><Typography.Text strong>人社承诺书空白模板</Typography.Text><Tag color={pending ? 'orange' : current ? 'green' : 'default'}>{pending ? '待保存' : current ? '已配置' : '未配置'}</Tag></Space>
+            <Space wrap><Typography.Text strong>职业技能等级认证承诺书空白模板</Typography.Text><Tag color={pending ? 'orange' : current ? 'green' : 'default'}>{pending ? '待保存' : current ? '已配置' : '未配置'}</Tag></Space>
             <Typography.Text className={styles.templateFilename}>{shown?.original_filename || shown?.filename || '尚未配置承诺书模板'}</Typography.Text>
             {shown && <Typography.Text type='secondary'>{shown.filename.toLowerCase().endsWith('.docx') ? 'DOCX' : 'PDF'} · {shown.size_bytes != null ? formatBytes(shown.size_bytes) : '大小暂无'}</Typography.Text>}
             {pending && current && <Typography.Text type='secondary'>当前生效模板：{current.original_filename || current.filename}</Typography.Text>}
@@ -102,7 +102,7 @@ export default function RensheCommitmentTemplates() {
         {canWrite ? <Space direction='vertical' style={{ marginTop: 16 }}>
           <Button type='primary' loading={saving} disabled={!pending || uploading || loading || !!loadError || !product.version} onClick={() => void save()}>保存设置</Button>
           {saveError && <Typography.Text type='danger' role='alert'>{saveError}</Typography.Text>}
-        </Space> : <Typography.Paragraph type='secondary' style={{ marginTop: 16 }}>当前仅可下载，上传及保存需要人社内容写入权限。</Typography.Paragraph>}
+        </Space> : <Typography.Paragraph type='secondary' style={{ marginTop: 16 }}>当前仅可下载，上传及保存需要职业技能等级认证内容写入权限。</Typography.Paragraph>}
       </article>}
     </Spin>
   </section>

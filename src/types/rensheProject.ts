@@ -141,6 +141,67 @@ export interface RensheCapabilities {
   export_instructions?: RensheExportInstructions
 }
 
+export interface RensheOccupationMaterial {
+  kind: string
+  name: string
+  required: boolean
+  extensions: string[]
+  max_bytes: number
+  max_count: number
+}
+
+export interface RensheOccupationCheck {
+  key: string
+  label: string
+  description: string
+}
+
+export interface RensheOccupationPath {
+  id?: number
+  grade: number
+  application_type: string
+  path_key: string
+  label?: string
+  qualification_rule?: string
+  condition_text: string
+  export_condition_text?: string | null
+  materials: RensheOccupationMaterial[]
+  review_checks: RensheOccupationCheck[]
+  enabled: boolean
+}
+
+export interface RensheOccupation {
+  id: number
+  key: string
+  occupation_title: string
+  occupation_name: string
+  official_code: string
+  related_majors: string
+  related_occupations: string
+  institution_types: string[]
+  status: 'draft' | 'available' | 'disabled'
+  ever_available: boolean
+  identity_locked: boolean
+  sort_order: number
+  paths: RensheOccupationPath[]
+}
+
+export interface RensheOccupationTemplatePath extends RensheOccupationPath {
+  grade: number
+  application_type: string
+  path_key: string
+  label: string
+  qualification_rule: string
+}
+
+export interface RensheOccupationTemplates {
+  grades: Array<{ value: number; label: string }>
+  application_types: string[]
+  paths: RensheOccupationTemplatePath[]
+  material_specs: Array<{ kind: string; name: string; extensions: string[]; max_bytes: number }>
+  institution_types: Array<{ value: string; label: string }>
+}
+
 export interface RensheCombination {
   admission_paths?: Array<{ id: string; type?: string; condition_index?: number; condition: string; material_kinds: string[]; work?: boolean; skill?: boolean; title?: boolean; education?: boolean; years: number }>
   review_checks?: Record<string, string>

@@ -35,7 +35,7 @@ const fieldLabelMap: Record<string, string> = {
   // H3C
   country: '国别',
   language: '语言',
-  // 人社
+  // 职业技能等级认证
   branch: '分院',
 }
 

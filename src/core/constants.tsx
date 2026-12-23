@@ -45,7 +45,7 @@ export const COURSE_CATEGORIES = [
   { label: 'H3C', value: 'h3c' },
   { label: '深信服', value: 'sangfor' },
   { label: 'NISP', value: 'nisp' },
-  { label: '人社', value: 'renshe' },
+  { label: '职业技能等级认证', value: 'renshe' },
 ]
 
 export const COURSE_CATEGORY_COLOR_MAP: Record<string, string> = {
@@ -62,7 +62,7 @@ export const ZONE_OPTIONS = [
   { label: '华三认证', value: 'h3c' },
   { label: '深信服认证', value: 'sangfor' },
   { label: '竞赛专区', value: 'competition' },
-  { label: '人社认证', value: 'renshe' },
+  { label: '职业技能等级认证', value: 'renshe' },
 ]
 
 export interface StatCardConfig {

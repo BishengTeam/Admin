@@ -95,6 +95,12 @@ const vendorRegistry: VendorProfile[] = [
     batchOverrides: lazy(() => import('./renshe/BatchOverrides')),
     tabs: [
       {
+        key: 'occupations',
+        label: '职业工种目录',
+        permission: 'renshe:info_review',
+        component: lazy(() => import('./renshe/OccupationTable')),
+      },
+      {
         key: 'refund',
         label: '退款管理',
         permission: 'renshe:payment_review',

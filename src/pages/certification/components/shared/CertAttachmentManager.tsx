@@ -177,7 +177,7 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
         file_url: values.file.url,
         file_size: values.file.size ?? null,
         sort_order: values.sort_order ?? 0,
-        // 人社附件先进入附件库，再由“批次附件配置”勾选到具体批次。
+        // 职业技能等级认证附件先进入附件库，再由“批次附件配置”勾选到具体批次。
         plan_id: vendor !== 'renshe' && values.scope === 'plan' ? values.plan_id : null,
         schedule_id: vendor !== 'renshe' && values.scope === 'schedule' ? values.schedule_id : null,
       })
@@ -232,7 +232,7 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
         <Card size='small' title='批次附件配置' style={{ marginBottom: 16 }}>
           <Space direction='vertical' style={{ width: '100%' }} size={12}>
             <Typography.Paragraph type='secondary' style={{ marginBottom: 0 }}>
-              人社报名须知不再默认继承附件库。请选择批次并勾选本批次需要展示给考生的附件；未勾选的附件不会在该批次报名须知出现。
+              职业技能等级认证报名须知不再默认继承附件库。请选择批次并勾选本批次需要展示给考生的附件；未勾选的附件不会在该批次报名须知出现。
             </Typography.Paragraph>
             <Select
               style={{ width: 420, maxWidth: '100%' }}
@@ -294,7 +294,7 @@ export default function CertAttachmentManager({ type = 'sangfor' }: { type?: Cer
               ]} />
             </Form.Item>
           )}
-          {vendor === 'renshe' && <Typography.Paragraph type='secondary' style={{ marginBottom: 16 }}>人社附件统一进入附件库，保存后在上方“批次附件配置”中勾选到批次，不默认展示。</Typography.Paragraph>}
+          {vendor === 'renshe' && <Typography.Paragraph type='secondary' style={{ marginBottom: 16 }}>职业技能等级认证附件统一进入附件库，保存后在上方“批次附件配置”中勾选到批次，不默认展示。</Typography.Paragraph>}
           {vendor === 'nisp' && scope === 'vendor' && (
             <Typography.Paragraph type='secondary' style={{ marginTop: -8 }}>
               NISP 一级与二级共用厂商级附件。若仅二级需要，请改为「批次级」并选择 NISP 二级批次。

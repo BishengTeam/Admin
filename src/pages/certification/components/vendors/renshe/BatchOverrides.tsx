@@ -252,7 +252,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
       return rows
     } catch (error) {
       if (!silent) {
-        message.error(error instanceof Error ? error.message : '加载人社批次失败')
+        message.error(error instanceof Error ? error.message : '加载职业技能等级认证批次失败')
       }
       return null
     } finally {
@@ -483,7 +483,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
       setModalOpen(false)
       await loadPlans()
     } catch (error) {
-      const text = error instanceof Error ? error.message : '保存人社批次失败'
+      const text = error instanceof Error ? error.message : '保存职业技能等级认证批次失败'
       if (!confirmHoliday && text.includes('假期')) {
         Modal.confirm({
           title: '考试日期为假期',
@@ -814,7 +814,7 @@ export default function BatchOverrides(_props: BatchOverridesProps) {
       />
 
       <Modal
-        title={editingPlan ? '编辑人社批次' : '新建人社批次'}
+        title={editingPlan ? '编辑职业技能等级认证批次' : '新建职业技能等级认证批次'}
         open={modalOpen}
         width={760}
         styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto', paddingRight: 8 } }}

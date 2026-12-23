@@ -29,4 +29,11 @@ describe('renshe client requirement updates', () => {
     expect(source).toContain("enterprise: '企业职工'")
     expect(source).toContain("social: '社会人员'")
   })
+
+  it('uses 职业技能等级认证 instead of 人社认证 in the admin UI', () => {
+    expect(read('src/core/constants.tsx')).toContain("label: '职业技能等级认证'")
+    expect(read('src/pages/certification/components/vendors/type-registry.ts')).toContain("renshe: { label: '职业技能等级认证'")
+    expect(read('src/utils/renshe.ts')).not.toContain('人社认证')
+    expect(read('src/pages/certification/components/shared/ProductTable.tsx')).toContain("typeMeta.label.endsWith('认证')")
+  })
 })

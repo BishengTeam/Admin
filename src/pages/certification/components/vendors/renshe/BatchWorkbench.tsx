@@ -415,7 +415,7 @@ export default function RensheBatchWorkbench() {
 
   return (
     <PageContainer
-      title={`人社批次工作台 · ${plan?.name ?? `#${planId}`}`}
+      title={`职业技能等级认证批次工作台 · ${plan?.name ?? `#${planId}`}`}
       extra={(
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => {

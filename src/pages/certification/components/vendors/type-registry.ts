@@ -11,5 +11,5 @@ export const CERT_TYPE_META: Record<
   h3c: { label: '新华三', icon: 'H', color: '#1677ff' },
   nisp: { label: 'NISP', icon: 'N', color: '#722ed1' },
   sangfor: { label: '深信服', icon: '深', color: '#52c41a' },
-  renshe: { label: '人社', icon: '人', color: '#52c41a' },
+  renshe: { label: '职业技能等级认证', icon: '人', color: '#52c41a' },
 }

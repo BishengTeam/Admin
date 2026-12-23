@@ -99,7 +99,7 @@ export function isPdfMaterial(filename?: string | null, contentType?: string | n
 
 export function isRensheProduct(productType?: string | null): boolean {
   if (!productType) return false
-  return ['RS-ZY', 'renshe', '人社认证'].includes(productType)
+  return ['RS-ZY', 'renshe', '职业技能等级认证'].includes(productType)
 }
 
 export function isPlanCleanupLocked(

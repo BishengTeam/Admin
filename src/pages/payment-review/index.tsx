@@ -7,7 +7,7 @@ import type { RefundVendor } from '@/services/refundWorkbench'
 const VENDORS: Array<{ value: RefundVendor; label: string }> = [
   { value: 'h3c', label: 'H3C' },
   { value: 'nisp', label: 'NISP' },
-  { value: 'renshe', label: '人社' },
+  { value: 'renshe', label: '职业技能等级认证' },
   { value: 'sangfor', label: '深信服' },
 ]
 

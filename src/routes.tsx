@@ -205,7 +205,7 @@ export const adminRoutes: AppRoute[] = [
         path: 'renshe/batches/:batchId',
         element: <RensheBatchWorkbench />,
         meta: {
-          title: '人社批次工作台',
+          title: '职业技能等级认证批次工作台',
           icon: 'AuditOutlined',
           permissions: ['renshe:info_review', 'renshe:payment_review'],
           hidden: true,

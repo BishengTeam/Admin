@@ -294,7 +294,7 @@ export function RefundWorkbench({
 
   const approveRenshe = (row: RefundWorkbenchRecord, retry = false) => {
     Modal.confirm({
-      title: retry ? '重试人社退款' : '批准人社退款',
+      title: retry ? '重试职业技能等级认证退款' : '批准职业技能等级认证退款',
       content: `人员：${row.candidateName || row.registrationNo || row.registrationId}，金额 ${refundAmount(row)}。${
         row.paymentChannel === 'bank_transfer' ? '批准后等待实际线下退款及登记。' : retry ? '将使用原退款单号重新发起。' : '批准后将提交微信退款。'
       }`,

@@ -28,7 +28,7 @@ it('shows an explicit empty state without payment grants', () => {
   mocks.permissions = ['renshe:info_review']
   render(<MemoryRouter><PaymentReviewPage /></MemoryRouter>)
   expect(screen.getByText(/没有认证流水审核权限/)).toBeTruthy()
-  expect(screen.getByRole('link', { name: /前往 人社 信息审核/ })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /前往 职业技能等级认证 信息审核/ })).toHaveAttribute(
     'href',
     '/admin/certification/renshe',
   )
