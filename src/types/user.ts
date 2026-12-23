@@ -199,6 +199,6 @@ export interface ReviewRecord {
   action: ReviewAction
   comment: string | null
   created_at: string
-  /** 对象展示名：用户为「实名姓名 + 脱敏手机号」，订单为订单号 */
+  /** 对象展示名：用户为「实名姓名 + 手机号（管理端明文）」，订单为订单号 */
   target_label?: string | null
 }

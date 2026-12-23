@@ -17,7 +17,7 @@ const rosterRow = {
   user_id: 5,
   name: null,
   name_source: 'none' as const,
-  phone_masked: null,
+  phone: null,
   practice_total_attempts: 12,
   practice_first_attempts: 8,
   practice_first_correct: 6,

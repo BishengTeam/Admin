@@ -311,7 +311,7 @@ export default function RensheBatchWorkbench() {
       ),
     },
     { title: '报名编号', dataIndex: 'id', width: 100 },
-    { title: '身份证号', dataIndex: 'id_card_masked', width: 160, render: value => value || '-' },
+        { title: '身份证号', dataIndex: 'id_card', width: 160, render: value => value || '-' },
     { title: '核账状态', width: 130, render: (_, row) => <PaymentStatusTag summary={row.payment_summary} /> },
     {
       title: '报名审核状态',

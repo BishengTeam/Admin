@@ -47,8 +47,8 @@ export interface RensheApplicationListItem {
   current_version_id: number | null
   status: RensheApplicationStatus
   candidate_name: string | null
-  id_card_masked: string | null
-  contact_phone_masked: string | null
+  id_card: string | null
+  contact_phone: string | null
   payment_order_id: number | null
   payment_status: string | null
   submitted_at: string | null

@@ -172,7 +172,7 @@ export default function QuizStudentData() {
         },
       },
       { title: '用户 ID', dataIndex: 'user_id', width: 90, fixed: 'left' },
-      { title: '手机号', dataIndex: 'phone_masked', width: 130, render: (value: string | null) => value ?? '—' },
+      { title: '手机号', dataIndex: 'phone', width: 130, render: (value: string | null) => value ?? '—' },
     ]
     // 选批次才补这两列：姓名/手机号在生产上多为空，激活码是核对名册的唯一标识。
     if (selectedBatch) {

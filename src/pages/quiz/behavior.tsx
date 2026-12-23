@@ -216,7 +216,7 @@ export default function QuizBehavior() {
       render: (value: string | null | undefined) => value || <Text type="secondary">未填写</Text>,
     },
     { title: '昵称', dataIndex: 'nickname', width: 140, render: (value: string | null) => value ?? <Text type="secondary">未填写</Text> },
-    { title: '手机号', dataIndex: 'phone_masked', width: 140, render: (value: string | null) => value ?? '—' },
+        { title: '手机号', dataIndex: 'phone', width: 140, render: (value: string | null) => value ?? '—' },
     { title: '累计作答', dataIndex: 'practice_total_attempts', width: 100 },
     { title: '首答次数', dataIndex: 'practice_first_attempts', width: 100 },
     { title: '首答正确', dataIndex: 'practice_first_correct', width: 100 },
@@ -404,4 +404,3 @@ export default function QuizBehavior() {
     </PageContainer>
   )
 }
-

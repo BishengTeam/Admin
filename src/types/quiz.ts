@@ -582,7 +582,7 @@ export interface UserStatsListItem {
   nickname: string | null
   name?: string | null
   name_source?: 'declared' | 'realname' | 'none'
-  phone_masked: string | null
+  phone: string | null
   practice_total_attempts: number
   practice_first_attempts: number
   practice_first_correct: number
@@ -595,7 +595,7 @@ export interface StudentStatsItem {
   user_id: number
   name: string | null
   name_source: 'declared' | 'realname' | 'none'
-  phone_masked: string | null
+  phone: string | null
   practice_total_attempts: number
   practice_first_attempts: number
   practice_first_correct: number

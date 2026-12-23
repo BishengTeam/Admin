@@ -13,7 +13,7 @@ import { usePermission } from '@/hooks/usePermission'
 import { useAuth } from '@/hooks/useAuth'
 import { userService } from '@/services/users'
 import { USER_STATUS_MAP } from '@/core/constants'
-import { formatDate, formatPhone } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import { downloadBlob } from '@/utils/download'
 import type { User, UserFilter, UserDetail, UserProfileDetail, UserOrderSummary, UserConversationSummary, UserReviewSummary, UserRealnameInfo } from '@/types/user'
 import { LEVEL2_STATUS_MAP } from '@/types/user'
@@ -291,7 +291,7 @@ export default function UserList() {
       title: '手机号',
       dataIndex: 'phone',
       width: 150,
-      render: (phone: string) => formatPhone(phone),
+      render: (phone: string) => phone || '-',
     },
     {
       title: '注册时间',
