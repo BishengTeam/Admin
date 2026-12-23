@@ -2,6 +2,7 @@ export interface User {
   id: number
   openid: string
   phone: string
+  nickname?: string | null
   is_active: boolean
   identity_status?: string | null      // 实名审核状态
   student_status?: string | null       // 学生信息审核状态

@@ -13,6 +13,10 @@ const { RangePicker } = DatePicker
 function errorText(error: unknown) { return error instanceof Error ? error.message : '请求失败' }
 function formatDate(value: string) { return new Date(value).toLocaleString('zh-CN', { hour12: false }) }
 function json(value: unknown) { return value == null ? '-' : JSON.stringify(value, null, 2) }
+function actorText(log: AuditLog) {
+  if (log.actor_type === 'system') return 'system'
+  return log.admin_name || (log.admin_id != null ? `管理员 #${log.admin_id}` : '-')
+}
 
 export default function QuizAuditLogs() {
   const [filters, setFilters] = useState<AuditFilter>({ page: 1, page_size: 20 })
@@ -41,7 +45,7 @@ export default function QuizAuditLogs() {
   const invalidRange = Boolean(filters.start_at && filters.end_at && new Date(filters.start_at).getTime() > new Date(filters.end_at).getTime())
   const columns: ColumnsType<AuditLog> = [
     { title: '时间', dataIndex: 'created_at', width: 175, render: formatDate },
-    { title: '操作者', key: 'actor', width: 120, render: (_, row) => row.actor_type === 'system' ? 'system' : `管理员 #${row.admin_id ?? '-'}` },
+    { title: '操作者', key: 'actor', width: 160, ellipsis: true, render: (_, row) => actorText(row) },
     { title: '动作', dataIndex: 'action', width: 160 },
     { title: '对象', key: 'object', width: 150, render: (_, row) => `${row.object_type}${row.object_id == null ? '' : ` #${row.object_id}`}` },
     { title: '结果', dataIndex: 'result', width: 90, render: (value: AuditLog['result']) => <Tag color={value === 'succeeded' ? 'success' : 'error'}>{value === 'succeeded' ? '成功' : '失败'}</Tag> },
@@ -73,7 +77,7 @@ export default function QuizAuditLogs() {
       <Drawer title={`审计详情 #${selected?.id ?? ''}`} open={Boolean(selected)} onClose={() => setSelected(null)} width={560}>
         {selected && <Descriptions column={1} bordered size="small">
           <Descriptions.Item label="时间">{formatDate(selected.created_at)}</Descriptions.Item>
-          <Descriptions.Item label="操作者">{selected.actor_type === 'system' ? 'system' : `管理员 #${selected.admin_id ?? '-'}`}</Descriptions.Item>
+          <Descriptions.Item label="操作者">{actorText(selected)}</Descriptions.Item>
           <Descriptions.Item label="操作动作">{selected.action}</Descriptions.Item>
           <Descriptions.Item label="对象类型">{selected.object_type}</Descriptions.Item>
           <Descriptions.Item label="对象 ID">{selected.object_id ?? '-'}</Descriptions.Item>

@@ -1,6 +1,7 @@
 export interface Ticket {
   id: number
   user_id: number
+  user_nickname?: string | null
   teacher_id: number | null
   assigned_admin_id?: number | null
   assigned_admin_name?: string | null

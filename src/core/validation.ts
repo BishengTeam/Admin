@@ -898,6 +898,7 @@ export const AuditLogSchema = z.object({
   id: z.number(),
   actor_type: z.enum(['admin', 'system']),
   admin_id: z.number().nullable(),
+  admin_name: nullableString,
   permission: nullableString,
   request_id: nullableString,
   ip_address: nullableString,

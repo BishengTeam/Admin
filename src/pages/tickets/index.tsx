@@ -186,7 +186,13 @@ export default function TicketManagement({ mode = 'all' }: TicketManagementProps
 
   const columns: ColumnsType<Ticket> = [
     { title: 'ID', dataIndex: 'id', width: 80 },
-    { title: '用户 ID', dataIndex: 'user_id', width: 100 },
+    {
+      title: '用户昵称',
+      dataIndex: 'user_nickname',
+      width: 140,
+      ellipsis: true,
+      render: (value: string | null | undefined, record: Ticket) => value || `用户 ${record.user_id}`,
+    },
     {
       title: '状态',
       dataIndex: 'status',
@@ -314,7 +320,7 @@ export default function TicketManagement({ mode = 'all' }: TicketManagementProps
               <Tag color={STATUS_CONFIG[detail.status]?.color}>
                 {STATUS_CONFIG[detail.status]?.text ?? detail.status}
               </Tag>
-              <Text type="secondary">用户 ID：{detail.user_id}</Text>
+              <Text type="secondary">用户：{detail.user_nickname || `用户 ${detail.user_id}`}</Text>
               {detail.assigned_admin_id != null && (
                 <Text type="secondary">
                   处理人：{detail.assigned_admin_name ?? `管理员 #${detail.assigned_admin_id}`}

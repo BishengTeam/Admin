@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Table, Tabs, Input, Select, DatePicker, Button, Avatar, Space, Tag, message } from 'antd'
+import { Table, Tabs, Input, Select, DatePicker, Button, Space, Tag, message } from 'antd'
 import { useLocation, useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { AccountBookOutlined, DownloadOutlined, EyeOutlined } from '@ant-design/icons'
@@ -144,15 +144,7 @@ export default function OrderList() {
       title: '用户',
       dataIndex: 'candidate_name',
       width: 100,
-      render: (name: string | null) => {
-        const display = name || '-'
-        return (
-          <Space>
-            <Avatar size="small">{display[0]}</Avatar>
-            <span>{display}</span>
-          </Space>
-        )
-      },
+      render: (name: string | null) => name || '-',
     },
     {
       title: '手机号',

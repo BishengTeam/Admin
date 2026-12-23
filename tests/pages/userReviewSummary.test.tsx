@@ -88,4 +88,25 @@ describe('user review summary', () => {
     fireEvent.click(screen.getByText('已驳回'))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
+
+  it('shows the user nickname instead of the user id column', async () => {
+    vi.mocked(userService.list).mockResolvedValue({
+      items: [{
+        id: 112,
+        openid: 'openid-112',
+        phone: '17748493418',
+        nickname: '林安',
+        is_active: true,
+        created_at: '2026-12-18T15:33:03+08:00',
+      }],
+      total: 1,
+      page: 1,
+      page_size: 20,
+    })
+    render(<UserList />)
+
+    expect(await screen.findByText('林安')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: '用户昵称' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: '用户 ID' })).toBeNull()
+  })
 })

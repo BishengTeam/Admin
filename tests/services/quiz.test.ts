@@ -553,4 +553,30 @@ describe('quizService frozen admin contract', () => {
     await expect(quizService.cancelImport(5, { lock_version: 2 })).resolves.toEqual(cancelled)
     expect(http.post).toHaveBeenNthCalledWith(2, '/admin/quiz/imports/5/cancel', { lock_version: 2 }, { signal: undefined })
   })
+
+  it('keeps the admin display name in audit log responses', async () => {
+    const { quizService } = await import('@/services/quiz')
+    const audit = {
+      id: 1,
+      actor_type: 'admin',
+      admin_id: 8,
+      admin_name: '题库管理员',
+      permission: 'quiz:write',
+      request_id: null,
+      ip_address: null,
+      action: 'quiz.question.update',
+      object_type: 'question',
+      object_id: 101,
+      result: 'succeeded',
+      changed_fields: null,
+      target_ids: null,
+      error_summary: null,
+      created_at: '2026-08-06T00:00:00+08:00',
+    }
+    const page = { items: [audit], total: 1, page: 1, page_size: 20 }
+    http.get.mockResolvedValueOnce(page)
+
+    await expect(quizService.listAuditLogs()).resolves.toEqual(page)
+    expect(http.get).toHaveBeenCalledWith('/admin/quiz/audit-logs', { params: {}, signal: undefined })
+  })
 })

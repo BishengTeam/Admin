@@ -285,7 +285,13 @@ export default function UserList() {
   }
 
   const columns: ColumnsType<User> = [
-    { title: '用户 ID', dataIndex: 'id', width: 90 },
+    {
+      title: '用户昵称',
+      dataIndex: 'nickname',
+      width: 140,
+      ellipsis: true,
+      render: (value: string | null | undefined, record: User) => value || `用户 ${record.id}`,
+    },
     { title: 'OpenID', dataIndex: 'openid', width: 180 },
     {
       title: '手机号',

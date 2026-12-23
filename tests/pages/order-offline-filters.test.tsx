@@ -32,3 +32,28 @@ it('quick finance filter clears conflicting status and search and selects the al
   expect(screen.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true')
   expect(search).toHaveValue('')
 })
+
+it('shows only the user nickname in the user column', async () => {
+  state.list.mockResolvedValue({
+    items: [{
+      id: 1,
+      out_trade_no: 'ORD001',
+      candidate_name: '林安',
+      candidate_phone: '17748493418',
+      order_kind: 'certification',
+      product_type: 'SCSA-S',
+      price: 100,
+      status: 'paid',
+      created_at: '2026-12-18T15:33:03+08:00',
+    }],
+    total: 1,
+    page: 1,
+    page_size: 20,
+  })
+
+  const { container } = render(<MemoryRouter><OrderList /></MemoryRouter>)
+
+  expect(await screen.findByText('林安')).toBeInTheDocument()
+  expect(screen.queryByText('林')).not.toBeInTheDocument()
+  expect(container.querySelector('.ant-avatar')).toBeNull()
+})

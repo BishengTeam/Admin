@@ -821,6 +821,7 @@ export interface AuditLog {
   id: number
   actor_type: 'admin' | 'system'
   admin_id: number | null
+  admin_name: string | null
   permission: string | null
   request_id: string | null
   ip_address: string | null

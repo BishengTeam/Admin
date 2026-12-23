@@ -37,6 +37,7 @@ function page(items: unknown[]) {
 const ticket = {
   id: 11,
   user_id: 1,
+  user_nickname: '林安',
   teacher_id: null,
   assigned_admin_id: 7,
   assigned_admin_name: '李老师',
@@ -86,5 +87,14 @@ describe('ticket assignment UI', () => {
     fireEvent.click(screen.getByText('改派'))
     expect(await screen.findByText('指定处理人 · 工单 #11')).toBeTruthy()
     expect(screen.getByText('选择管理员后，对方会在后台顶栏收到未读通知；清空则改为未分配。')).toBeTruthy()
+  })
+
+  it('shows the user nickname instead of the user id column', async () => {
+    state.permission.mockReturnValue(false)
+    render(<TicketManagement />)
+
+    expect(await screen.findByText('林安')).toBeTruthy()
+    expect(screen.getByText('用户昵称')).toBeTruthy()
+    expect(screen.queryByText('用户 ID')).toBeNull()
   })
 })
