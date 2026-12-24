@@ -531,6 +531,8 @@ export const QuizV2QuestionCreateSchema = z.object({
   explanation: z.string().max(1024).nullable().optional(),
   image_urls: imageUrlSchema.optional(),
   option_image_urls: optionImageUrlsSchema.optional(),
+  score: z.number().min(0).max(100).nullable().optional(),
+  tags: z.array(z.string().min(1).max(32)).max(10).optional(),
 }).strict().refine((value) => (value.knowledge_point_id != null) !== (value.module_id != null), {
   message: '知识点与模块必须二选一',
 }).superRefine(questionShapeRules)
@@ -546,6 +548,8 @@ export const QuizV2QuestionUpdateSchema = z.object({
   explanation: z.string().max(1024).nullable().optional(),
   image_urls: imageUrlSchema.optional(),
   option_image_urls: optionImageUrlsSchema.optional(),
+  score: z.number().min(0).max(100).nullable().optional(),
+  tags: z.array(z.string().min(1).max(32)).max(10).nullable().optional(),
 }).strict().refine((value) => !(value.knowledge_point_id != null && value.module_id != null), {
   message: '知识点与模块不能同时提供',
 }).refine((value) => Object.keys(value).some((key) => key !== 'lock_version'), { message: '至少需要一个题目变更字段' }).superRefine(questionShapeRules)
