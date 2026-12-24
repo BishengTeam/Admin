@@ -33,58 +33,77 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 function open() { return render(<OfflineDecisionModal payment={payment} action='confirm' onClose={mocks.close} onChanged={mocks.changed} />) }
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }) }
-function fill(time = '2026-10-29 11:30:00') {
+function fillConfirm() {
+  change('实际到账金额（元）', '1111'); change('处理备注', '1')
+}
+function fillLegacy(time = '2026-10-29 11:30:00') {
   change('实际到账金额（元）', '1111'); change('银行实际到账时间', time)
   change('核实后的银行流水标识', '1'); change('处理备注', '1')
 }
 function save() { fireEvent.click(screen.getByRole('button', { name: '确认保存' })) }
 
-it('blocks the reported future bank time before reauthentication and preserves the selection', async () => {
-  open(); fill('2026-10-30 00:00:00'); save()
-  expect((await screen.findAllByText('银行实际到账时间不能晚于当前时间，请以银行流水实际时间为准')).length).toBeGreaterThan(0)
-  expect(mocks.reauth).not.toHaveBeenCalled(); expect(mocks.decide).not.toHaveBeenCalled()
-  expect(screen.getByLabelText('银行实际到账时间')).toHaveValue('2026-10-30 00:00:00')
+it('confirm shows finance bookkeeping fields and removes the two old bank fields', async () => {
+  open()
+  expect(screen.queryByLabelText('银行实际到账时间')).toBeNull()
+  expect(screen.queryByLabelText('核实后的银行流水标识')).toBeNull()
+  expect(screen.getByLabelText('是否财务做账')).toBeTruthy()
+  expect(screen.getByLabelText('做账时间')).toBeTruthy()
+  expect(screen.getByText(/做账截图（选填/)).toBeTruthy()
+})
+
+it('submits optional finance bookkeeping fields and omits the removed bank fields', async () => {
+  open(); fillConfirm()
+  const finance = screen.getByLabelText('是否财务做账')
+  fireEvent.mouseDown(finance)
+  fireEvent.click(await screen.findByText('是'))
+  change('做账时间', '2026-10-29 11:30:00')
+  save()
+  await waitFor(() => expect(mocks.decide).toHaveBeenCalledTimes(1))
+  expect(mocks.decide.mock.calls[0][2]).toMatchObject({
+    expected_version: 1, note: '1', amount_cents: 111100,
+    finance_booked: true, bookkeeping_time: '2026-10-29T03:30:00.000Z',
+  })
+  expect(mocks.decide.mock.calls[0][2]).not.toHaveProperty('bank_time')
+  expect(mocks.decide.mock.calls[0][2]).not.toHaveProperty('bank_reference')
 })
 
 it.each(['0', '-1', '1.001', '21474836.48'])('rejects amount %s without rounding or replacing it', async amount => {
-  open(); fill(); change('实际到账金额（元）', amount); save()
+  open(); fillConfirm(); change('实际到账金额（元）', amount); save()
   expect(await screen.findByText('请填写大于0、最多两位小数的实际金额，最高21474836.47元')).toBeTruthy()
   expect(mocks.reauth).not.toHaveBeenCalled(); expect(mocks.decide).not.toHaveBeenCalled()
   expect(screen.getByLabelText('实际到账金额（元）')).toHaveValue(amount)
 })
 
 it('submits valid confirmed inputs with the existing money, version, UUID and reauthentication contract', async () => {
-  open(); fill(); save()
+  open(); fillConfirm(); save()
   await waitFor(() => expect(mocks.decide).toHaveBeenCalledTimes(1))
   expect(mocks.decide).toHaveBeenCalledWith(34, 'confirm', {
-    expected_version: 1, note: '1', amount_cents: 111100, bank_time: '2026-10-29T03:30:00.000Z', bank_reference: '1', request_key: 'test-request-1',
+    expected_version: 1, note: '1', amount_cents: 111100, request_key: 'test-request-1',
   }, 'test-grant')
   await waitFor(() => expect(mocks.close).toHaveBeenCalledTimes(1))
 })
 
 it('places backend field errors on the matching fields and displays their Chinese summary', async () => {
   mocks.decide.mockRejectedValue(new ApiError({ status: 422, message: '参数校验失败', fields: [
-    { field: 'bank_time', reason: 'Value error, 转账时间不能晚于当前时间' },
     { loc: ['body', 'note'], msg: 'Field required' },
   ] }))
-  open(); fill(); save()
-  const message = '银行实际到账时间不能晚于当前时间，请以银行流水实际时间为准'
+  open(); fillConfirm(); save()
+  const message = '请核对处理备注，此项必填且不能超过1000字符'
   await waitFor(() => expect(screen.getAllByText(message).length).toBe(2))
-  expect(screen.getByLabelText('银行实际到账时间')).toHaveAttribute('aria-invalid', 'true')
-  expect(screen.getByLabelText('处理备注')).toHaveValue('1')
+  expect(screen.getByLabelText('处理备注')).toHaveAttribute('aria-invalid', 'true')
   expect(mocks.close).not.toHaveBeenCalled()
-  change('银行实际到账时间', '2026-10-29 11:20:00')
+  change('处理备注', '已核对')
   await waitFor(() => expect(screen.queryAllByText(message)).toHaveLength(0))
 })
 
 it('keeps the window recoverable after 409: refreshes read state, preserves input and allows a corrected resubmit', async () => {
   mocks.decide.mockRejectedValueOnce(new ApiError({ status: 409, message: '凭证版本已变化' })).mockResolvedValueOnce({ status: 'confirmed' })
-  open(); fill(); save()
+  open(); fillConfirm(); save()
   expect(await screen.findByText(/凭证版本已变化。已尝试刷新最新核账状态/)).toBeTruthy()
   await waitFor(() => expect(mocks.changed).toHaveBeenCalledTimes(1))
   expect(mocks.decide).toHaveBeenCalledTimes(1); expect(mocks.close).not.toHaveBeenCalled()
   expect(screen.getByLabelText('实际到账金额（元）')).toHaveValue('1111')
-  expect(screen.getByLabelText('银行实际到账时间')).toHaveValue('2026-10-29 11:30:00')
+  expect(screen.getByLabelText('处理备注')).toHaveValue('1')
   expect(screen.getByRole('button', { name: '确认保存' })).toBeEnabled()
   save()
   await waitFor(() => expect(mocks.decide).toHaveBeenCalledTimes(2))
@@ -94,7 +113,7 @@ it('keeps the window recoverable after 409: refreshes read state, preserves inpu
 it('offers a manual refresh when the 409 refresh itself fails', async () => {
   mocks.decide.mockRejectedValue(new ApiError({ status: 409, message: '实际退款金额与已付款订单不一致' }))
   mocks.changed.mockRejectedValue(new Error('network'))
-  open(); fill(); save()
+  open(); fillConfirm(); save()
   expect(await screen.findByText(/实际退款金额与已付款订单不一致。最新核账状态刷新失败/)).toBeTruthy()
   expect(screen.getByRole('button', { name: '确认保存' })).toBeEnabled()
   fireEvent.click(screen.getByRole('button', { name: '刷新核账状态' }))
@@ -104,7 +123,7 @@ it('offers a manual refresh when the 409 refresh itself fails', async () => {
 
 it.each([[401, '登录已失效'], [403, '请重新验证当前管理员密码']] as const)('keeps inputs on status %s and explains the next step', async (status, message) => {
   mocks.decide.mockRejectedValue(new ApiError({ status, message }))
-  open(); fill(); save()
+  open(); fillConfirm(); save()
   expect(await screen.findByText(status === 401 ? '登录已失效，请重新登录后再处理。' : '身份验证凭据已失效，请重新验证当前管理员密码后重试。')).toBeTruthy()
   expect(screen.getByLabelText('处理备注')).toHaveValue('1'); expect(mocks.close).not.toHaveBeenCalled()
   if (status === 403) expect(mocks.clearReauth).toHaveBeenCalledTimes(1)
@@ -112,7 +131,7 @@ it.each([[401, '登录已失效'], [403, '请重新验证当前管理员密码']
 
 it('keeps the idempotency key for an explicit retry of the same unconfirmed request', async () => {
   mocks.decide.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({ status: 'confirmed' })
-  open(); fill(); save()
+  open(); fillConfirm(); save()
   expect(await screen.findByText(/提交结果暂未确认/)).toBeTruthy()
   save(); await waitFor(() => expect(mocks.decide).toHaveBeenCalledTimes(2))
   expect(mocks.decide.mock.calls[0][2].request_key).toBe(mocks.decide.mock.calls[1][2].request_key)
@@ -129,7 +148,7 @@ it('validates the actual refund bank time before any refund operation', async ()
 
 it('validates the separate actual return time for an exceptional transfer', async () => {
   render(<OfflineDecisionModal payment={payment} action='resolve' onClose={mocks.close} onChanged={mocks.changed} />)
-  fill(); change('实际退回时间', '2026-10-30 00:00:00'); change('核实后的退款流水', '1'); save()
+  fillLegacy(); change('实际退回时间', '2026-10-30 00:00:00'); change('核实后的退款流水', '1'); save()
   expect((await screen.findAllByText('实际退回时间不能晚于当前时间，请以银行流水实际时间为准')).length).toBeGreaterThan(0)
   expect(mocks.reauth).not.toHaveBeenCalled(); expect(mocks.decide).not.toHaveBeenCalled()
 })

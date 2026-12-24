@@ -69,8 +69,12 @@ export const RENSHE_GRADUATED_CHANGE_OPTIONS = Object.entries({
   'qualification_info.skill_certificate.certificate_number': '证书编号',
   'qualification_info.skill_certificate.issued_on': '证书取得日期',
   'reporting_info.occupation_status': '从事职业', 'reporting_info.ethnicity': '民族', 'reporting_info.political_status': '政治面貌',
-  'reporting_info.has_work_experience': '工作经历', 'reporting_info.work_start_date': '参加工作日期', 'reporting_info.enrollment_date': '入学日期',
+  'reporting_info.has_work_experience': '工作经历', 'reporting_info.work_start_date': '第一次参加工作的时间', 'reporting_info.enrollment_date': '入学日期',
   'reporting_info.occupation_years': '职业年限', 'reporting_info.work_unit': '工作单位', 'reporting_info.social_insurance_unit': '社保参保单位',
+  'reporting_info.acquired_occupation_name': '已获得职业（工种）的名称',
+  'reporting_info.acquired_occupation_level': '已获得职业（工种）等级',
+  'reporting_info.acquired_title_major': '已获得职称专业名称',
+  'reporting_info.acquired_title_level': '已获得职称等级',
   id_card_front: '身份证正面（需实名更正）', id_card_back: '身份证背面（需实名更正）',
   portrait: '二寸免冠照片（需实名更正）', social_security_proof: '社保缴费证明', xuexin_registration: '学信网电子注册表',
   registration_portrait: '一寸白底证件照（≤500 KB）', graduation_certificate: '毕业证', education_report: '学信网学历备案表',
@@ -132,14 +136,16 @@ export const RENSHE_FIELD_LABELS: Record<string, string> = {
   training_level: '培养层次', evaluation_reference: '院校评估论证依据', cultural_education: '文化程度',
   occupation_name: '职业／工种', occupation_status: '从事职业', grade: '技能等级', title_name: '职称名称', level: '职称等级',
   issued_on: '证书取得日期', position: '岗位', start_date: '工作开始日期', end_date: '工作结束日期', work_unit: '工作单位',
-  social_insurance_unit: '社保参保单位', work_start_date: '参加工作日期', occupation_years: '职业年限',
+  social_insurance_unit: '社保参保单位', work_start_date: '第一次参加工作的时间', occupation_years: '职业年限',
   has_work_experience: '参加过工作', work_experiences: '逐段工作经历', admission_path: '具体申报路径',
   skill_certificate: '技能证书', title_certificate: '职称证书', contact_phone: '联系电话', phone: '手机号',
   email: '邮箱', mailing_address: '通讯地址', as_of: '工作年限核算基准日', age_as_of: '年龄核算基准日',
   required_years: '所需职业年限', effective_years: '有效职业年限', application_condition: '申报条件',
   social_security_type: '社保缴费类型', appraisal_type: '鉴定分类',
+  acquired_occupation_name: '已获得职业（工种）的名称', acquired_occupation_level: '已获得职业（工种）等级',
+  acquired_title_major: '已获得职称专业名称', acquired_title_level: '已获得职称等级',
 }
-const EDUCATION_NAMES: Record<string, string> = { primary: '小学', junior_high: '初中', senior_high: '高中', secondary_vocational: '中专', technical_school: '技校', vocational_high: '职高', higher_vocational: '高职', associate: '大专', bachelor: '大学本科', master: '硕士', doctorate: '博士', other: '其他' }
+const EDUCATION_NAMES: Record<string, string> = { primary: '小学', junior_high: '初中', senior_high: '高中', secondary_vocational: '中专', technical_school: '技校', vocational_high: '职高', higher_vocational: '大专', associate: '大专', bachelor: '大学', master: '硕士', doctorate: '博士', other: '其他' }
 const REVIEW_ENUMS: Record<string, Record<string, string>> = {
   level: { primary: '初级', '初级': '初级' },
   user_type: { student: '院校学生', enterprise: '企业职工', social: '社会人员' },

@@ -82,12 +82,17 @@ export default function OfflinePaymentSection({ orderId, onChanged, mode = 'orde
         }} />
       })}</div>
     </Space> }))} defaultActiveKey={payment.submissions[0] ? [payment.submissions[0].version] : []} />
-    {payment.entries.map(e => <Descriptions key={e.kind} title={e.kind === 'refund' ? '已登记退款' : '已核实到账'} column={1} bordered size='small'>
-      <Descriptions.Item label='银行流水'>{e.bank_reference}</Descriptions.Item><Descriptions.Item label='实际金额'>{formatPrice(e.amount_cents)}</Descriptions.Item>
-      <Descriptions.Item label='银行时间'>{formatDate(e.bank_time)}</Descriptions.Item><Descriptions.Item label='系统登记时间'>{formatDate(e.created_at)}</Descriptions.Item>
-      {e.material_ids?.length > 0 && <Descriptions.Item label='实际退款凭证'>{e.material_ids.map(id => <Button key={id} type='link' onClick={() => void download(id)}>下载查看退款凭证</Button>)}</Descriptions.Item>}
-    </Descriptions>)}
-    <Collapse items={[{ key: 'audit', label: `核账操作记录（${payment.audits.length}）`, children: <OfflinePaymentAuditTrail audits={payment.audits} /> }]} />
+    {payment.entries.map(e => {
+      const autoReceipt = e.kind === 'receipt' && e.bank_reference.startsWith('AUTO-')
+      return <Descriptions key={e.kind} title={e.kind === 'refund' ? '已登记退款' : '已核实到账'} column={1} bordered size='small'>
+        {!autoReceipt && <Descriptions.Item label='银行流水'>{e.bank_reference}</Descriptions.Item>}
+        <Descriptions.Item label='实际金额'>{formatPrice(e.amount_cents)}</Descriptions.Item>
+        <Descriptions.Item label={autoReceipt ? '做账时间' : '银行时间'}>{formatDate(e.bank_time)}</Descriptions.Item>
+        <Descriptions.Item label='系统登记时间'>{formatDate(e.created_at)}</Descriptions.Item>
+        {e.material_ids?.length > 0 && <Descriptions.Item label={e.kind === 'receipt' ? '做账截图' : '实际退款凭证'}>{e.material_ids.map(id => <Button key={id} type='link' onClick={() => void download(id)}>{e.kind === 'receipt' ? '下载查看做账截图' : '下载查看退款凭证'}</Button>)}</Descriptions.Item>}
+      </Descriptions>
+    })}
+    <Collapse items={[{ key: 'audit', label: `核账操作记录（${payment.audits.length}）`, children: <OfflinePaymentAuditTrail audits={payment.audits} materials={payment.materials} onDownload={id => void download(id)} /> }]} />
     {mode === 'order' && payment.business_link && can(`${payment.business_link.vendor}:review`) && <Link to={`/admin/certification/${payment.business_link.vendor}/batches/${payment.business_link.batch_id}?openRegistrationId=${payment.business_link.registration_id}`}>进入报名详情</Link>}
     {error && <Typography.Text type='danger'>{error}</Typography.Text>}
     {payment.order_status === 'pending' && payment.status === 'returned' && <Typography.Text type='secondary'>等待用户补交新版本</Typography.Text>}

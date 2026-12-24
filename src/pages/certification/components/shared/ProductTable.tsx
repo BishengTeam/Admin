@@ -6,6 +6,7 @@ import type { UploadRequestOption } from 'rc-upload/lib/interface'
 import { usePagination } from '@/hooks/usePagination'
 import { usePermission } from '@/hooks/usePermission'
 import { useAuth } from '@/hooks/useAuth'
+import { ConfirmButton } from '@/components/ConfirmButton'
 import { ImageUpload } from '@/components/ImageUpload'
 import { certProductService } from '@/services/certProduct'
 import type { CertCatalogItem, CertProduct, CertProductCreatePayload, CertProductUpdatePayload } from '@/types/certProduct'
@@ -179,6 +180,12 @@ export default function ProductTable({ type }: ProductTableProps) {
     refresh()
   }
 
+  const handleDelete = async (item: CertProduct) => {
+    await certProductService.remove(item.code)
+    message.success('产品已移入回收站，30 天内可在回收站恢复')
+    refresh()
+  }
+
   const columns: ColumnsType<CertProduct> = [
     { title: 'ID', dataIndex: 'id', width: 70 },
     { title: '产品编码', dataIndex: 'code', width: 110 },
@@ -203,12 +210,24 @@ export default function ProductTable({ type }: ProductTableProps) {
       render: (v: boolean) => <Tag color={v ? 'success' : 'default'}>{v ? '启用' : '禁用'}</Tag>,
     },
     {
-      title: '操作', width: canWrite ? 160 : 80,
+      title: '操作', width: canWrite ? 220 : 80,
       render: (_, record) => (
         <Space size={0}>
           {canWrite && <Button type='link' size='small' onClick={() => handleEdit(record)}>编辑</Button>}
           {canWrite && record.is_active && (
             <Button type='link' size='small' danger onClick={() => handleDeactivate(record)}>下架</Button>
+          )}
+          {canWrite && (
+            <ConfirmButton
+              type='link'
+              size='small'
+              danger
+              title='删除产品'
+              description={`删除「${record.chinese_name}」后将移入回收站，30 个自然日内可在回收站恢复；已有批次、订单、报名等历史数据保留。恢复后为下架状态，可重新上架。`}
+              onConfirm={() => handleDelete(record)}
+            >
+              删除
+            </ConfirmButton>
           )}
         </Space>
       ),

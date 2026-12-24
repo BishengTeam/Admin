@@ -21,6 +21,7 @@ export interface PaymentAudit {
   summary: {
     note?: string; version?: number; amount_cents?: number | null; expected_amount_cents?: number | null
     bank_reference?: string | null; bank_time?: string | null; deadline?: string | null; result?: string
+    finance_booked?: boolean | null; bookkeeping_time?: string | null; bookkeeping_material_ids?: number[]
     reason?: string | null; reason_code?: string | null
   }
 }

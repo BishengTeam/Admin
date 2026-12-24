@@ -184,7 +184,7 @@ export default function ProjectTable() {
     { title: '技能等级', width: 120, render: (_, item) => Array.from(new Set((item.options?.length ? item.options : [item.config]).map(option => option.skill_level || '').filter(Boolean))).join('、') || '待配置' },
     { title: '配置状态', width: 150, render: (_, item) => <Space direction='vertical' size={0}><Tag color={STATUS[item.status].color}>{STATUS[item.status].label}</Tag>{item.validation_errors.length > 0 && <Text type='warning'>配置待完善</Text>}</Space> },
     { title: '批次数量', width: 110, render: (_, item) => <Button type='link' onClick={() => goBatches(item)}>{item.batch_count}</Button> },
-    { title: '操作', width: 280, render: (_, item) => <Space size={0}>
+    { title: '操作', width: 340, render: (_, item) => <Space size={0}>
       <Button type='link' size='small' onClick={() => edit(item, true)}>查看</Button>
       {canWrite && <Button type='link' size='small' onClick={() => edit(item)}>编辑</Button>}
       {canManageBatch && item.status === 'available' && <Button type='link' size='small' onClick={() => goBatches(item, true)}>新建批次</Button>}
@@ -192,7 +192,7 @@ export default function ProjectTable() {
         await rensheService.updateProject(item.id, { chinese_name: item.chinese_name, description: item.description, home_cover_url: item.home_cover_url, status: 'disabled', expected_version: item.version })
         message.success('项目已停用')
       })}>停用</ConfirmButton>}
-      {canWrite && (item.status === 'disabled' || (item.status === 'draft' && item.batch_count === 0)) && <ConfirmButton type='link' size='small' danger title={item.status === 'disabled' ? '删除已停用项目' : '删除草稿项目'} description={item.status === 'disabled' ? '删除后将从项目列表移除/归档；已有批次、报名、订单等历史数据保留。' : '确认删除这个尚无批次引用的草稿项目？'} onConfirm={() => mutateProject(() => rensheService.deleteProject(item.id))}>删除</ConfirmButton>}
+      {canWrite && <ConfirmButton type='link' size='small' danger title='删除报考项目' description={`删除「${item.chinese_name}」后将移入回收站，30 个自然日内可在回收站恢复；已有批次、报名、订单等历史数据保留。恢复后回到项目设置并保持停用/草稿状态，可重新启用。`} onConfirm={() => mutateProject(() => rensheService.deleteProject(item.id))}>删除</ConfirmButton>}
     </Space> },
   ]
 

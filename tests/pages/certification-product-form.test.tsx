@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import ProductTable from '@/pages/certification/components/shared/ProductTable'
 import { message } from 'antd'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), getCatalog: vi.fn(), create: vi.fn(), update: vi.fn(), importCatalog: vi.fn() }))
+const mocks = vi.hoisted(() => ({ list: vi.fn(), getCatalog: vi.fn(), create: vi.fn(), update: vi.fn(), importCatalog: vi.fn(), remove: vi.fn() }))
 vi.mock('@/services/certProduct', () => ({ certProductService: mocks }))
 vi.mock('@/hooks/usePermission', () => ({ usePermission: () => true }))
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ admin: { role: 'super_admin' } }) }))
@@ -21,6 +21,7 @@ beforeEach(() => {
   mocks.getCatalog.mockResolvedValue([catalogItem])
   mocks.create.mockResolvedValue({})
   mocks.update.mockResolvedValue({})
+  mocks.remove.mockResolvedValue(undefined)
   vi.spyOn(message, 'success').mockImplementation(() => (() => {}) as ReturnType<typeof message.success>)
   const native = window.getComputedStyle.bind(window)
   vi.spyOn(window, 'getComputedStyle').mockImplementation(element => native(element))
@@ -158,4 +159,25 @@ it('does not show the H3C template download for other certification types', asyn
   render(<ProductTable type='sangfor' />)
   await waitFor(() => expect(mocks.getCatalog).toHaveBeenCalled())
   expect(screen.queryByRole('link', { name: /下载导入模板/ })).toBeNull()
+})
+
+it.each([
+  { type: 'h3c', code: 'GB0-192', label: 'H3C网络工程师' },
+  { type: 'nisp', code: 'NISP-1', label: 'NISP一级' },
+  { type: 'sangfor', code: 'SCSA-T', label: '安全技术认证工程师' },
+] as const)('offers delete to recycle bin for every $type product', async ({ type, code, label }) => {
+  const product = {
+    id: 1, code, type, name: code.toLowerCase().replace(/-/g, '_'), chinese_name: label,
+    is_active: true, description: '', home_cover_url: null, prices: historicalPrices,
+  }
+  mocks.list.mockResolvedValue({ items: [product], total: 1, page: 1, page_size: 20 })
+  render(<ProductTable type={type} />)
+  expect(await screen.findByText(label)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /删\s*除/ }))
+  expect(await screen.findByText(/30 个自然日内可在回收站恢复/)).toBeInTheDocument()
+  const okButton = document.querySelector('.ant-popover:not(.ant-popover-hidden) .ant-btn-primary')
+  expect(okButton).not.toBeNull()
+  fireEvent.click(okButton!)
+  await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith(code))
+  await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2))
 })

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, DatePicker, Form, Input, InputNumber, Modal, Space, Typography, Upload, message } from 'antd'
+import { Alert, Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Typography, Upload, message } from 'antd'
 import { useReauthentication } from '@/hooks/useReauthentication'
 import { offlinePaymentService, type OfflinePayment, type PaymentMaterial } from '@/services/offlinePayment'
 import type { RefundVendor } from '@/services/refundWorkbench'
@@ -12,7 +12,7 @@ export default function OfflineDecisionModal({ payment, action, refund, onClose,
   payment: OfflinePayment | null; action: 'confirm' | 'return' | 'exception' | 'refund' | 'resolve' | 'refund-approval' | null
   refund?: { kind: Exclude<RefundVendor, 'sangfor'> | 'order'; id: number }; onClose: () => void; onChanged: () => void | Promise<void>
 }) {
-  const [form] = Form.useForm<{ amount: number; bank_time: Dayjs; bank_reference: string; note: string; deadline?: Dayjs; refund_bank_time?: Dayjs; refund_bank_reference?: string }>()
+  const [form] = Form.useForm<{ amount: number; bank_time?: Dayjs; bank_reference?: string; finance_booked?: boolean; bookkeeping_time?: Dayjs; note: string; deadline?: Dayjs; refund_bank_time?: Dayjs; refund_bank_reference?: string }>()
   const [materials, setMaterials] = useState<PaymentMaterial[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -41,7 +41,13 @@ export default function OfflineDecisionModal({ payment, action, refund, onClose,
       if (['refund', 'resolve'].includes(action) && !materials.length) { setError('请上传实际退款凭证'); return }
       const body = { expected_version: payment.current_version, note: values.note,
         ...(action === 'return' && values.deadline ? { deadline: values.deadline.toISOString() } : {}),
-        ...(['confirm', 'refund', 'resolve'].includes(action) ? { amount_cents: Math.round(values.amount * 100), bank_time: values.bank_time.toISOString(), bank_reference: values.bank_reference } : {}),
+        ...(['confirm', 'refund', 'resolve'].includes(action) ? { amount_cents: Math.round(values.amount * 100) } : {}),
+        ...(['refund', 'resolve'].includes(action) ? { bank_time: values.bank_time!.toISOString(), bank_reference: values.bank_reference } : {}),
+        ...(action === 'confirm' ? {
+          ...(values.finance_booked !== undefined ? { finance_booked: values.finance_booked } : {}),
+          ...(values.bookkeeping_time ? { bookkeeping_time: values.bookkeeping_time.toISOString() } : {}),
+          ...(materials.length ? { bookkeeping_material_ids: materials.map(m => m.id) } : {}),
+        } : {}),
         ...(action === 'refund' ? { material_ids: materials.map(m => m.id), refund_kind: refund?.kind, refund_id: refund?.id } : {}),
         ...(action === 'resolve' ? { material_ids: materials.map(m => m.id), refund_bank_time: values.refund_bank_time?.toISOString(), refund_bank_reference: values.refund_bank_reference } : {}) }
       const fingerprint = JSON.stringify(body)
@@ -99,13 +105,19 @@ export default function OfflineDecisionModal({ payment, action, refund, onClose,
     }}>
       {['confirm', 'refund', 'resolve'].includes(action || '') && <>
         <Form.Item name='amount' label={`${labels.amount}（元）`} required rules={[{ validator: (_, value) => validActualAmount(value) ? Promise.resolve() : Promise.reject(new Error(ACTUAL_AMOUNT_ERROR)) }]}><InputNumber controls={false} placeholder='按银行流水填写，最多两位小数' style={{ width: '100%' }} /></Form.Item>
+      </>}
+      {['refund', 'resolve'].includes(action || '') && <>
         <Form.Item name='bank_time' label={labels.bank_time} getValueProps={timeValueProps} getValueFromEvent={bankTimeFromPicker} rules={timeRules('bank_time')} extra='按北京时间填写，以银行流水实际时间为准；不可填写未来时间（允许5分钟时钟误差）。'><DatePicker {...timeProps} /></Form.Item>
         <Form.Item name='bank_reference' label='核实后的银行流水标识' rules={[{ required: true, whitespace: true, message: '请填写核实后的银行流水标识' }]}><Input maxLength={128} /></Form.Item>
+      </>}
+      {action === 'confirm' && <>
+        <Form.Item name='finance_booked' label='是否财务做账'><Select allowClear options={[{ value: true, label: '是' }, { value: false, label: '否' }]} placeholder='请选择（可不填）' /></Form.Item>
+        <Form.Item name='bookkeeping_time' label='做账时间' getValueProps={timeValueProps} getValueFromEvent={bankTimeFromPicker}><DatePicker {...timeProps} /></Form.Item>
       </>}
       {action === 'resolve' && <><Form.Item name='refund_bank_time' label='实际退回时间' getValueProps={timeValueProps} getValueFromEvent={bankTimeFromPicker} rules={timeRules('refund_bank_time')} extra='按北京时间填写银行流水实际退回时间。'><DatePicker {...timeProps} /></Form.Item><Form.Item name='refund_bank_reference' label='核实后的退款流水' rules={[{ required: true, whitespace: true, message: '请填写核实后的退款流水' }]}><Input maxLength={128} /></Form.Item></>}
       {action === 'return' && <Form.Item name='deadline' label='补交截止时间（不填使用默认时限）' getValueProps={timeValueProps} getValueFromEvent={bankTimeFromPicker} rules={[{ validator: (_, value?: Dayjs) => !value || (value.isValid() && value.valueOf() > Date.now()) ? Promise.resolve() : Promise.reject(new Error('请选择晚于当前时间的补交截止时间')) }]} extra='按北京时间选择，不填写时使用默认补交期限。'><DatePicker {...timeProps} /></Form.Item>}
       <Form.Item name='note' label='处理备注' rules={[{ required: true, whitespace: true, message: '请填写处理备注' }]}><Input.TextArea maxLength={1000} rows={3} /></Form.Item>
-      {(action === 'refund' || action === 'resolve') && <Form.Item label='实际退款凭证（JPG、PNG、PDF，单个 ≤10 MB，最多3个）' required>
+      {(action === 'confirm' || action === 'refund' || action === 'resolve') && <Form.Item label={action === 'confirm' ? '做账截图（选填，JPG、PNG、PDF，单个 ≤10 MB，最多3个）' : '实际退款凭证（JPG、PNG、PDF，单个 ≤10 MB，最多3个）'} required={action !== 'confirm'}>
         <Upload accept='.jpg,.jpeg,.png,.pdf' maxCount={3} fileList={materials.map(m => ({ uid: String(m.id), name: m.filename, status: 'done' as const }))}
           beforeUpload={async file => {
             if (lock.current || !payment || materials.length >= 3) return Upload.LIST_IGNORE
@@ -114,7 +126,7 @@ export default function OfflineDecisionModal({ payment, action, refund, onClose,
             catch (reason) { setError(reason instanceof Error ? reason.message : '凭证上传失败') }
             finally { lock.current = false; setBusy(false) }
             return Upload.LIST_IGNORE
-          }} onRemove={file => { if (busy) return false; setMaterials(previous => previous.filter(m => String(m.id) !== file.uid)); return true }}><Typography.Link>上传退款凭证</Typography.Link></Upload>
+          }} onRemove={file => { if (busy) return false; setMaterials(previous => previous.filter(m => String(m.id) !== file.uid)); return true }}><Typography.Link>{action === 'confirm' ? '上传做账截图' : '上传退款凭证'}</Typography.Link></Upload>
       </Form.Item>}
     </Form>{!!summary.length && <Alert type='error' showIcon message='请核对本次处理信息' description={<Space direction='vertical'>{summary.map((text, index) => <Typography.Text key={index}>{text}</Typography.Text>)}{needsRefresh && <Button disabled={busy} onClick={() => void refreshStatus()}>刷新核账状态</Button>}</Space>} />}
   </Modal>{reauthDialog}</>

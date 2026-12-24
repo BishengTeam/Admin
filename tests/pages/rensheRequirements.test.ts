@@ -9,10 +9,12 @@ describe('renshe client requirement updates', () => {
     expect(read('src/pages/certification/TypeWorkbench.tsx')).toContain("type === 'renshe' ? '职业技能等级认证'")
   })
 
-  it('shows delete for disabled projects with history-preserving wording', () => {
+  it('shows recycle-bin delete for every project status with history-preserving wording', () => {
     const source = read('src/pages/certification/components/vendors/renshe/ProjectTable.tsx')
-    expect(source).toContain("item.status === 'disabled'")
+    expect(source).toContain("canWrite && <ConfirmButton type='link' size='small' danger title='删除报考项目'")
+    expect(source).toContain('30 个自然日内可在回收站恢复')
     expect(source).toContain('已有批次、报名、订单等历史数据保留')
+    expect(source).not.toContain("item.status === 'disabled' || (item.status === 'draft' && item.batch_count === 0)")
   })
 
   it('uses teacher WeChat labels without group expiry fields', () => {

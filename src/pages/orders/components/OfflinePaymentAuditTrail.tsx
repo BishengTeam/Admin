@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import { Alert, Card, Descriptions, Empty, Space, Tag, Timeline, Typography } from 'antd'
-import { OFFLINE_STATUS, type PaymentAudit } from '@/services/offlinePayment'
+import { OFFLINE_STATUS, type PaymentAudit, type PaymentMaterial } from '@/services/offlinePayment'
 import { formatPrice } from '@/utils/format'
 import styles from './OfflinePaymentAuditTrail.module.css'
 
@@ -17,7 +17,15 @@ const REASON_LABELS: Record<string, string> = {
 }
 const bankTime = (value: string) => dayjs(value).utcOffset(480).format('YYYY-MM-DD HH:mm:ss')
 
-export default function OfflinePaymentAuditTrail({ audits }: { audits: PaymentAudit[] }) {
+export default function OfflinePaymentAuditTrail({
+  audits,
+  materials = [],
+  onDownload,
+}: {
+  audits: PaymentAudit[]
+  materials?: PaymentMaterial[]
+  onDownload?: (id: number) => void
+}) {
   if (!audits.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='暂无核账操作记录' />
   // The API supplies append-only records in chronological order. Copy before reversing.
   return <div className={styles.trail}>
@@ -58,6 +66,18 @@ export default function OfflinePaymentAuditTrail({ audits }: { audits: PaymentAu
             </Descriptions.Item>}
             {s.bank_time && <Descriptions.Item label={audit.action === 'admin.refund' ? '银行实际退款时间' : '银行实际到账时间'}>{bankTime(s.bank_time)}</Descriptions.Item>}
             {s.bank_reference && <Descriptions.Item label='银行流水标识'><Typography.Text copyable className={styles.text}>{s.bank_reference}</Typography.Text></Descriptions.Item>}
+            {s.finance_booked !== undefined && s.finance_booked !== null && <Descriptions.Item label='是否财务做账'>{s.finance_booked ? '是' : '否'}</Descriptions.Item>}
+            {s.bookkeeping_time && <Descriptions.Item label='做账时间'>{bankTime(s.bookkeeping_time)}</Descriptions.Item>}
+            {!!s.bookkeeping_material_ids?.length && <Descriptions.Item label='做账截图'>
+              <Space wrap>
+                {s.bookkeeping_material_ids.map(id => {
+                  const filename = materials.find(item => item.id === id)?.filename || `凭证 #${id}`
+                  return onDownload
+                    ? <Typography.Link key={id} onClick={() => onDownload(id)}>{filename}</Typography.Link>
+                    : <Typography.Text key={id}>{filename}</Typography.Text>
+                })}
+              </Space>
+            </Descriptions.Item>}
             {s.deadline && <Descriptions.Item label='补交截止时间'>{bankTime(s.deadline)}</Descriptions.Item>}
             {s.note && <Descriptions.Item label={user ? '用户备注' : '管理员备注'}><span className={styles.text}>{s.note}</span></Descriptions.Item>}
           </Descriptions>

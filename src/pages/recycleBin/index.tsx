@@ -195,7 +195,7 @@ export default function RecycleBin() {
           {isSuperAdmin && row.status === 'deleted' && (
             <ConfirmButton
               title="立即彻底删除"
-              description={`「${row.title}」将立即永久删除：无引用的物理删除，被学生数据引用过的转为墓碑（内容清空、历史保留）。此操作不可恢复，确认继续？`}
+              description={`「${row.title}」将立即永久删除：无引用的物理删除，被业务数据引用过的转为墓碑（内容清空、关联保留）。此操作不可恢复，确认继续？`}
               danger
               size="small"
               onConfirm={() => runPurge([row.id])}
@@ -283,7 +283,7 @@ export default function RecycleBin() {
             {isSuperAdmin && (
               <ConfirmButton
                 title="批量彻底删除"
-                description={`将对选中的 ${selectedIds.length} 条立即永久删除（无引用物理删、有引用转墓碑），不可恢复。确认继续？`}
+                description={`将对选中的 ${selectedIds.length} 条立即永久删除（无引用物理删、有业务引用转墓碑并保留关联），不可恢复。确认继续？`}
                 danger
                 icon={<ClearOutlined />}
                 disabled={selectedIds.length === 0 || mutating}

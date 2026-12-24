@@ -329,4 +329,16 @@ describe('人社报考项目管理', () => {
     expect(await screen.findByText('导出模板需要适配')).toBeTruthy()
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
+
+  it('offers delete to recycle bin for an available project and refreshes the list', async () => {
+    render(<MemoryRouter><ProjectTable /></MemoryRouter>)
+    await screen.findByText('信息安全中级项目')
+    fireEvent.click(screen.getByRole('button', { name: /删\s*除/ }))
+    expect(await screen.findByText(/30 个自然日内可在回收站恢复/)).toBeInTheDocument()
+    const okButton = document.querySelector('.ant-popover:not(.ant-popover-hidden) .ant-btn-primary')
+    expect(okButton).not.toBeNull()
+    fireEvent.click(okButton!)
+    await waitFor(() => expect(rensheService.deleteProject).toHaveBeenCalledWith(project.id))
+    await waitFor(() => expect(rensheService.listProjects).toHaveBeenCalledTimes(2))
+  })
 })

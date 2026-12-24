@@ -39,6 +39,10 @@ export const certProductService = {
     return http.delete<void>(`/admin/cert-products/${code}`)
   },
 
+  async remove(code: string): Promise<void> {
+    return http.post<void>(`/admin/cert-products/${code}/delete`)
+  },
+
   async getStats(): Promise<CertProductStats[]> {
     return http.get<CertProductStats[]>('/admin/cert-products/stats')
   },
