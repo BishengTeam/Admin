@@ -144,3 +144,18 @@ it('explains that imported reference prices do not change batch fees', async () 
   await waitFor(() => expect(mocks.importCatalog).toHaveBeenCalledOnce())
   await waitFor(() => expect(message.success).toHaveBeenCalledWith('产品目录已导入：新增 1 项，更新 2 项。表内价格仅作历史参考，报名费用请在批次中设置。'))
 })
+
+it('provides the H3C product catalog import template next to the import action', async () => {
+  render(<ProductTable type='h3c' />)
+  await waitFor(() => expect(mocks.getCatalog).toHaveBeenCalled())
+  const link = screen.getByRole('link', { name: /下载导入模板/ })
+  expect(link).toHaveAttribute('href', '/templates/h3c-product-catalog-template.xlsx')
+  expect(link).toHaveAttribute('download', '新华三认证产品导入模板.xlsx')
+})
+
+it('does not show the H3C template download for other certification types', async () => {
+  mocks.getCatalog.mockResolvedValue([])
+  render(<ProductTable type='sangfor' />)
+  await waitFor(() => expect(mocks.getCatalog).toHaveBeenCalled())
+  expect(screen.queryByRole('link', { name: /下载导入模板/ })).toBeNull()
+})

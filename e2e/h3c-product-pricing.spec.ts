@@ -33,6 +33,7 @@ async function prepare(page: Page) {
       permissions: ['*'], session_mode: 'normal', must_change_password: false })
     if (request.method() === 'GET' && path === '/admin/cert-products') return reply({ items: products, total: products.length, page: 1, page_size: 20 })
     if (request.method() === 'GET' && path === '/admin/cert-products/catalog') return reply(catalog)
+    if (request.method() === 'GET' && path === '/admin/notifications/unread-count') return reply({ count: 0 })
     if (request.method() === 'POST' && path === '/admin/cert-products') {
       const body = request.postDataJSON() as Record<string, unknown>
       writes.push({ method: 'POST', path, body })
@@ -101,6 +102,19 @@ test('H3C新建产品无需填写收费，选择目录后可直接创建', async
   expect(state.writes).toHaveLength(1)
   expect(state.writes[0]).toMatchObject({ method: 'POST', path: '/admin/cert-products', body: { type: 'h3c', code: 'GB0-593', chinese_name: 'H3C认证网络高级工程师' } })
   expectNoProductPrices(state.writes[0].body)
+  expect(state.errors).toEqual([])
+  expect(state.unexpected).toEqual([])
+})
+
+test('H3C产品设置提供可下载的产品导入模板', async ({ page }) => {
+  const state = await prepare(page)
+  await page.goto('/admin/certification/h3c?tab=products')
+  const link = page.getByRole('link', { name: '下载导入模板' })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute('href', '/templates/h3c-product-catalog-template.xlsx')
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+  expect(download.suggestedFilename()).toBe('新华三认证产品导入模板.xlsx')
+  expect(await download.path()).toBeTruthy()
   expect(state.errors).toEqual([])
   expect(state.unexpected).toEqual([])
 })

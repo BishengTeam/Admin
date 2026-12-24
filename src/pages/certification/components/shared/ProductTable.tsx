@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Col, Divider, Form, Input, Modal, Row, Select, Space, Switch, Table, Tag, Typography, Upload, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, UnlockOutlined, UploadOutlined } from '@ant-design/icons'
+import { DownloadOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, UnlockOutlined, UploadOutlined } from '@ant-design/icons'
 import type { UploadRequestOption } from 'rc-upload/lib/interface'
 import { usePagination } from '@/hooks/usePagination'
 import { usePermission } from '@/hooks/usePermission'
@@ -54,6 +54,7 @@ export default function ProductTable({ type }: ProductTableProps) {
   )
 
   const typeMeta = CERT_TYPE_META[type]
+  const canImportH3cCatalog = canWrite && isSuperAdmin && type === 'h3c'
   const hasCatalogMetadata = Boolean(selectedCatalog && (
     selectedCatalog.duration_minutes || selectedCatalog.question_count || selectedCatalog.total_score
     || selectedCatalog.pass_score || selectedCatalog.cert_validity_years || selectedCatalog.remark?.trim()
@@ -219,16 +220,25 @@ export default function ProductTable({ type }: ProductTableProps) {
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
         <Space>
           {canWrite && <Button type='primary' icon={<PlusOutlined />} onClick={handleAdd}>新增产品</Button>}
-          {canWrite && isSuperAdmin && type === 'h3c' && (
-            <Upload
-              accept='.xlsx'
-              maxCount={1}
-              showUploadList={false}
-              customRequest={importCatalog}
-              disabled={importing}
-            >
-              <Button icon={<UploadOutlined />} loading={importing}>导入产品目录</Button>
-            </Upload>
+          {canImportH3cCatalog && (
+            <>
+              <Button
+                icon={<DownloadOutlined />}
+                href='/templates/h3c-product-catalog-template.xlsx'
+                download='新华三认证产品导入模板.xlsx'
+              >
+                下载导入模板
+              </Button>
+              <Upload
+                accept='.xlsx'
+                maxCount={1}
+                showUploadList={false}
+                customRequest={importCatalog}
+                disabled={importing}
+              >
+                <Button icon={<UploadOutlined />} loading={importing}>导入产品目录</Button>
+              </Upload>
+            </>
           )}
           <Button icon={<ReloadOutlined />} loading={loading} onClick={refresh}>刷新</Button>
         </Space>
