@@ -1,3 +1,5 @@
+import type { QuestionType } from './quiz'
+
 export interface Classroom {
   id: number
   name: string
@@ -42,16 +44,45 @@ export interface ClassroomQuestion {
   created_at: string
 }
 
+export type ClassroomQuizQuestionSource = 'classroom' | 'platform'
+
 export interface ClassroomQuiz {
   id: number
   title: string
   duration_minutes: number
   question_count: number
+  question_source: ClassroomQuizQuestionSource
   status: 'ongoing' | 'ended'
   started_at: string
   ended_at: string | null
   submitted_count: number
   student_count: number
+}
+
+export interface ClassroomPlatformLibrary {
+  id: number
+  name: string
+  question_count: number
+}
+
+export interface ClassroomPlatformTree {
+  library_id: number
+  modules: Array<{ id: number; name: string }>
+  knowledge_points: Array<{ id: number; module_id: number; name: string }>
+}
+
+export interface ClassroomPlatformQuestion {
+  id: number
+  library_id: number
+  module_id: number | null
+  knowledge_point_id: number | null
+  question_type: QuestionType
+  question_text: string
+  options: Record<string, string>
+  image_urls: string[]
+  option_image_urls: Record<string, string>
+  score: number | null
+  updated_at: string | null
 }
 
 export interface ClassroomQuizProgress {
@@ -66,7 +97,7 @@ export interface ClassroomSubmission {
   id: number
   user_id: number
   student_name: string
-  answers: Record<string, string>
+  answers: Record<string, unknown>
   auto_score: number
   manual_score: number
   total_score: number
@@ -97,3 +128,19 @@ export interface ClassroomSubmissionQuestion {
   score: number
   analysis: string | null
 }
+
+export interface ClassroomPlatformSubmissionQuestion {
+  id: number
+  question_type: QuestionType
+  question_text: string
+  options: Record<string, string>
+  correct_answer: unknown
+  explanation: string
+  image_urls: string[]
+  option_image_urls: Record<string, string>
+  score: number
+}
+
+export type ClassroomSubmissionQuestionItem =
+  | ClassroomSubmissionQuestion
+  | ClassroomPlatformSubmissionQuestion

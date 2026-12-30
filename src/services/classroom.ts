@@ -2,7 +2,8 @@ import { http } from '@/core/request'
 import type { PageData, PageParams } from '@/types/api'
 import type {
   Classroom, ClassroomQuestion, ClassroomQuiz, ClassroomQuizProgress,
-  ClassroomStudent, ClassroomSubmission, ClassroomSubmissionQuestion,
+  ClassroomPlatformLibrary, ClassroomPlatformQuestion, ClassroomPlatformTree,
+  ClassroomStudent, ClassroomSubmission, ClassroomSubmissionQuestionItem,
   ClassroomVideo,
 } from '@/types/classroom'
 
@@ -66,7 +67,12 @@ export const classroomService = {
     return http.delete(`/admin/classrooms/${id}/questions/${questionId}`)
   },
 
-  async createQuiz(id: number, data: { title: string; duration_minutes: number; question_ids: number[] }): Promise<ClassroomQuiz> {
+  async createQuiz(id: number, data: {
+    title: string
+    duration_minutes: number
+    question_source: 'classroom' | 'platform'
+    question_ids: number[]
+  }): Promise<ClassroomQuiz> {
     return http.post(`/admin/classrooms/${id}/quizzes`, data)
   },
   async listQuizzes(id: number): Promise<ClassroomQuiz[]> {
@@ -79,11 +85,29 @@ export const classroomService = {
     return http.get(`/admin/classrooms/${id}/quizzes/${quizId}/progress`)
   },
   async listSubmissions(id: number, quizId: number):
-    Promise<{ questions: ClassroomSubmissionQuestion[]; submissions: ClassroomSubmission[] }> {
+    Promise<{ question_source: 'classroom' | 'platform'; questions: ClassroomSubmissionQuestionItem[]; submissions: ClassroomSubmission[] }> {
     return http.get(`/admin/classrooms/${id}/quizzes/${quizId}/submissions`)
   },
   async reviewSubmission(id: number, quizId: number, submissionId: number, data: { manual_scores: Record<string, number>; approve: boolean }):
     Promise<void> {
     return http.post(`/admin/classrooms/${id}/quizzes/${quizId}/submissions/${submissionId}/review`, data)
+  },
+
+  async listPlatformLibraries(): Promise<ClassroomPlatformLibrary[]> {
+    return http.get('/admin/classrooms/platform-bank/libraries')
+  },
+  async getPlatformLibraryTree(libraryId: number): Promise<ClassroomPlatformTree> {
+    return http.get(`/admin/classrooms/platform-bank/libraries/${libraryId}/content-tree`)
+  },
+  async listPlatformQuestions(params: {
+    library_id: number
+    module_id?: number
+    knowledge_point_id?: number
+    question_type?: string
+    keyword?: string
+    page: number
+    page_size: number
+  }): Promise<PageData<ClassroomPlatformQuestion>> {
+    return http.get('/admin/classrooms/platform-bank/questions', { params })
   },
 }

@@ -4,10 +4,19 @@ import type { ColumnsType } from 'antd/es/table'
 import { classroomService } from '@/services/classroom'
 import { formatDate } from '@/utils/format'
 import { sanitizeHtml } from '@/utils/sanitizeHtml'
+import {
+  PLATFORM_QUESTION_TYPE_LABELS,
+  platformAnswerText,
+  platformCorrectAnswerText,
+  platformOptionCorrect,
+  platformOptionSelected,
+} from '@/utils/classroomPlatform'
 import type {
   Classroom, ClassroomQuiz, ClassroomSubmission,
-  ClassroomSubmissionQuestion,
+  ClassroomPlatformSubmissionQuestion, ClassroomSubmissionQuestion,
+  ClassroomSubmissionQuestionItem,
 } from '@/types/classroom'
+import type { QuestionType } from '@/types/quiz'
 
 const { Text } = Typography
 
@@ -19,6 +28,87 @@ function attachmentsOf(sub: ClassroomSubmission, questionId: number) {
   return (sub.attachments || []).filter((item) => item.question_id === questionId)
 }
 
+function isPlatformQuestion(question: ClassroomSubmissionQuestionItem): question is ClassroomPlatformSubmissionQuestion {
+  return 'question_type' in question
+}
+
+interface PlatformQuestionProps {
+  question: ClassroomPlatformSubmissionQuestion
+  answer: unknown
+  score: number | undefined
+  onScoreChange: (value: number) => void
+}
+
+function PlatformQuestionReview({ question, answer, score, onScoreChange }: PlatformQuestionProps) {
+  const options = Object.entries(question.options || {}).sort(([left], [right]) => left.localeCompare(right))
+  const isChoice = ['single_choice', 'multiple_choice', 'uncertain_choice', 'judge'].includes(question.question_type)
+  return (
+    <div style={{ marginBottom: 24, padding: 16, background: '#fafafa', borderRadius: 8 }}>
+      <Space style={{ marginBottom: 8 }}>
+        <Tag color='purple'>{PLATFORM_QUESTION_TYPE_LABELS[question.question_type as QuestionType]}</Tag>
+        <Text type='secondary'>满分 {question.score}</Text>
+        <Tag>平台题库</Tag>
+      </Space>
+      <div style={{ fontWeight: 500, marginBottom: 8 }}>{question.question_text}</div>
+      {(question.image_urls || []).length > 0 && (
+        <Space wrap style={{ marginBottom: 8 }}>
+          {question.image_urls.map((url) => (
+            <Image key={url} src={url} alt='题目图片' width={96} style={{ borderRadius: 6 }} />
+          ))}
+        </Space>
+      )}
+      {isChoice && (
+        <div style={{ marginBottom: 8 }}>
+          {options.map(([label, text]) => {
+            const correct = platformOptionCorrect(question, label)
+            const selected = platformOptionSelected(question, answer, label)
+            return (
+              <div
+                key={label}
+                style={{
+                  color: correct ? '#52c41a' : '#666',
+                  fontWeight: selected ? 600 : 400,
+                }}
+              >
+                {label}. {text}
+                {correct && ' ✓'}
+                {selected && !correct && '（学生所选）'}
+                {selected && correct && '（学生所选）'}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {!isChoice && (
+        <Text type='secondary' style={{ display: 'block', marginBottom: 6 }}>
+          标准答案：{platformCorrectAnswerText(question)}
+        </Text>
+      )}
+      <div style={{ marginBottom: 8 }}>
+        <Text type='secondary' style={{ display: 'block', marginBottom: 4 }}>学生答案：</Text>
+        <div style={{ whiteSpace: 'pre-wrap' }}>{platformAnswerText(question, answer)}</div>
+      </div>
+      {question.explanation && (
+        <Text type='secondary' style={{ display: 'block', marginBottom: 8 }}>
+          解析：{question.explanation}
+        </Text>
+      )}
+      <Space>
+        <span>给分：</span>
+        <InputNumber
+          min={0}
+          max={question.score}
+          step={0.5}
+          precision={2}
+          value={score ?? (question.question_type === 'essay' ? 0 : undefined)}
+          onChange={(value) => onScoreChange(value ?? 0)}
+        />
+        <Text type='secondary'>/ {question.score}</Text>
+      </Space>
+    </div>
+  )
+}
+
 interface Props {
   classroom: Classroom
   quiz: ClassroomQuiz
@@ -26,7 +116,8 @@ interface Props {
 }
 
 export default function GradingDrawer({ classroom, quiz, onClose }: Props) {
-  const [questions, setQuestions] = useState<ClassroomSubmissionQuestion[]>([])
+  const [questions, setQuestions] = useState<ClassroomSubmissionQuestionItem[]>([])
+  const [questionSource, setQuestionSource] = useState<ClassroomQuiz['question_source']>('classroom')
   const [submissions, setSubmissions] = useState<ClassroomSubmission[]>([])
   const [detail, setDetail] = useState<ClassroomSubmission | null>(null)
   const [scores, setScores] = useState<Record<string, number>>({})
@@ -35,7 +126,8 @@ export default function GradingDrawer({ classroom, quiz, onClose }: Props) {
 
   const load = () => {
     classroomService.listSubmissions(classroom.id, quiz.id)
-      .then(({ questions, submissions }) => {
+      .then(({ question_source, questions, submissions }) => {
+        setQuestionSource(question_source)
         setQuestions(questions)
         setSubmissions(submissions)
         setProgress({
@@ -75,8 +167,8 @@ export default function GradingDrawer({ classroom, quiz, onClose }: Props) {
     load()
   }
 
-  const qmap = Object.fromEntries(questions.map((q) => [q.id, q]))
-  const autoTotal = (sub: ClassroomSubmission) => sub.total_score - sub.manual_score
+  const autoTotal = (sub: ClassroomSubmission) =>
+    Number((sub.total_score - sub.manual_score).toFixed(2))
 
   const columns: ColumnsType<ClassroomSubmission> = [
     { title: '学生', dataIndex: 'student_name', width: 120 },
@@ -85,7 +177,7 @@ export default function GradingDrawer({ classroom, quiz, onClose }: Props) {
       render: (_, r) => autoTotal(r),
     },
     {
-      title: '简答给分', width: 90,
+      title: '人工给分', width: 90,
       render: (_, r) => r.manual_score,
     },
     {
@@ -105,10 +197,10 @@ export default function GradingDrawer({ classroom, quiz, onClose }: Props) {
 
   return (
     <Drawer
-      title={`批改 · ${quiz.title}`}
+      title={`批改 · ${quiz.title}${questionSource === 'platform' ? '（平台题库）' : ''}`}
       open
       onClose={onClose}
-      width={720}
+      width={760}
       destroyOnClose
     >
       {quiz.status === 'ongoing' && (
@@ -129,11 +221,24 @@ export default function GradingDrawer({ classroom, quiz, onClose }: Props) {
         title={`阅卷 · ${detail?.student_name ?? ''}`}
         open={Boolean(detail)}
         onClose={() => setDetail(null)}
-        width={640}
+        width={680}
         destroyOnClose
       >
-        {detail && questions.map((q) => {
-          const studentAnswer = detail.answers[String(q.id)] ?? ''
+        {detail && questions.map((question) => {
+          const key = String(question.id)
+          if (isPlatformQuestion(question)) {
+            return (
+              <PlatformQuestionReview
+                key={question.id}
+                question={question}
+                answer={detail.answers[key]}
+                score={scores[key]}
+                onScoreChange={(value) => setScores({ ...scores, [key]: value })}
+              />
+            )
+          }
+          const q: ClassroomSubmissionQuestion = question
+          const studentAnswer = String(detail.answers[key] ?? '')
           const autoScored = ['single', 'multiple', 'judge', 'blank'].includes(q.type)
           const questionAttachments = attachmentsOf(detail, q.id)
           return (
@@ -207,8 +312,8 @@ export default function GradingDrawer({ classroom, quiz, onClose }: Props) {
                 <span>给分：</span>
                 <InputNumber
                   min={0} max={q.score}
-                  value={scores[String(q.id)] ?? (autoScored ? undefined : 0)}
-                  onChange={(v) => setScores({ ...scores, [String(q.id)]: v ?? 0 })}
+                  value={scores[key] ?? (autoScored ? undefined : 0)}
+                  onChange={(v) => setScores({ ...scores, [key]: v ?? 0 })}
                   disabled={false}
                 />
                 <Text type='secondary'>/ {q.score}</Text>
